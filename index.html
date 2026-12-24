@@ -164,6 +164,8 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
 #loading{position:absolute;top:47%;left:50%;transform:translate(-50%,-50%);width:90%;letter-spacing:1px;line-height:2;text-shadow:0 1px 8px #000}
 #loading::before{content:"✦";display:block;font-size:36px;text-shadow:0 0 25px #ffbe67}
 #retry{display:block;margin:16px auto;border-color:#ffda8e66;background:#061723}
+#firstStar{position:absolute;left:50%;top:19.2%;transform:translate(-50%,-50%);height:clamp(72px,17vmin,144px);width:186px;border:none;background:none}
+#firstStar span{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font:14px KaiTi,serif;letter-spacing:.14em;color:#fff4da;text-shadow:0 1px 5px #010416,0 0 9px #030512;padding:5px 20px;background:radial-gradient(ellipse,#061023d6,transparent 72%)}
 </style>
 <canvas aria-label="互动圣诞树"></canvas>
 <div id="loading" hidden role="status"><span id="loadMessage"></span><button id="retry" hidden>重新打开</button></div>
@@ -171,6 +173,7 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
 <header><small>✦　 A WISH FOR YOU　 ✦</small><h1>Merry Christmas</h1><p id="wish"></p></header>
 <div id="farewell"><b>Merry Christmas</b><p></p></div><div id="verse"></div><div id="intro">✦<em></em></div>
 <div id="caption"></div>
+<button id="firstStar" hidden><span>点亮这颗星</span></button>
 <div id="album" hidden>
   <button id="previousPhoto" aria-label="上一张">‹</button><span id="photoCount"></span><button id="nextPhoto" aria-label="下一张">›</button>
   <button id="skipPhotos">跳过相册 ›</button>
@@ -269,6 +272,8 @@ $('music').onclick=()=>{
 function playCard(card){
   meteorAt=lanternAt=waveAt=starAt=-20
   trail.length=0
+  wishTime=Infinity
+  firstStar.hidden=true
   story=card
   $('controls').hidden=true
   $('hint').textContent=''
@@ -1017,6 +1022,8 @@ function timeline(t){
   const letterEnd=letterAt+lineDuration+3
   stageEnd=letterEnd+39
   const time=clockTime=(((drag?.photo?drag.at:t)-started)%stageEnd+stageEnd)%stageEnd
+  if(time<1)wishTime=Infinity
+  firstStar.hidden=time<1||time>=7.6||Number.isFinite(wishTime)
   const after=time-lastPhoto
   const message=interval(time,letterAt,letterEnd,2)
   opening=1-smooth((time-10)/3)
@@ -1074,6 +1081,72 @@ function timeline(t){
   verse.style.transform=crystalLine?'none':'translateY('+(1-opacity)*14+'px)'
   verse.style.filter=crystalLine?'none':'blur('+(1-opacity)*3+'px)'
   showPhoto(time)
+}
+const firstStar=$('firstStar')
+let wishTime=Infinity
+firstStar.onclick=()=>{
+  if(!playing||clockTime>=7.6)return
+  wishTime=clockTime
+  firstStar.hidden=true
+  sparkle(width*.5,height*.192)
+}
+function guideStar(t,s,treeTop,radius){
+  const start=playing&&clockTime<13
+  const end=playing&&closing>=11&&closing<19
+  if(!start&&!end)return
+  const x=width/2
+  const y=height*.192
+  const reach=Math.min(width,height)
+  const litAt=Math.min(wishTime,7.6)
+  const age=start?clockTime-litAt:closing-11
+  const u=smooth(age/(start?2.15:7.15))
+  const h=Math.min(height*.54,width*.89)
+  const tip=height*.677-h
+  const top=tip*opening+treeTop*(1-opening)
+  const orbit=Math.min(radius*1.16,width*.42)
+  function path(v){
+    const arc=Math.sin(v*Math.PI)
+    if(start)return [x+reach*.205*arc*Math.sin(v*circle),y+(top-y)*v+reach*.1*arc]
+    const theta=v*circle-Math.PI/2
+    const ringX=x+orbit*Math.cos(theta)
+    const ringY=height*.38+radius*1.06*Math.sin(theta)
+    const blend=smooth(Math.min(v,1-v)*4)
+    return [x+(ringX-x)*blend,treeTop+(ringY-treeTop)*blend]
+  }
+  const [px,py]=path(u)
+  const pulse=interval(age,0,1.25,.38)
+  const base=reach*(.053+.004*Math.sin(t*3))
+  const r=start?base*opening+s*.052*(1-opening):s*.052*(1-globe)+radius*.065*globe
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  if(u>0&&u<1){
+    for(let i=0;i<80;i++){
+      const k=i/80,[tx,ty]=path(Math.max(0,u-k*(start?.28:.13)))
+      const size=(1-k)*r*.61
+      ctx.globalAlpha=(1-k)*interval(u,0,1,.13)
+      ctx.drawImage(amber,tx-size,ty-size,size*2,size*2)
+      const dust=k*r*.88
+      ctx.fillStyle='#fff5d8'
+      ctx.fillRect(tx+Math.cos(i*14+t)*dust,ty+Math.sin(i*37+t)*dust,1.7,1.7)
+    }
+  }
+  ctx.translate(px,py)
+  const waiting=start&&age<0
+  if(waiting||pulse>0){
+    const ring=r*(waiting?1.55+.18*Math.sin(t*3):1.6+age*3)
+    ctx.globalAlpha=waiting?.48:pulse*.76
+    ctx.strokeStyle='#ffde9a'
+    ctx.lineWidth=1
+    ctx.beginPath();ctx.arc(0,0,ring,0,circle);ctx.stroke()
+    for(let j=0;j<6;j++){
+      const a=t*.55+j*circle/6
+      ctx.drawImage(amber,Math.cos(a)*ring-8,Math.sin(a)*ring-8,16,16)
+    }
+  }
+  ctx.globalAlpha=waiting?.67:1
+  ctx.rotate(u*circle)
+  drawStar(r*(1+.53*pulse)/.052)
+  ctx.restore()
 }
 function overture(time){
   const h=Math.min(height*.54,width*.89)
@@ -1386,6 +1459,7 @@ $('replay').onclick=()=>{
 function toggle(){
   if(story)$('replay').hidden=false
   playing=false
+  firstStar.hidden=true
   showPhoto(-1)
   drag=null
   deliver(-1,0)
@@ -1964,7 +2038,9 @@ function renderTree(s,t,visible){
   }
   ctx.globalAlpha=visible
   hangOrnaments(s,t,visible)
-  drawStar(s*(1+.46*interval(t-starAt,0,1.2,.4)))
+  if(!playing||clockTime>=13&&(closing<11||closing>=19)){
+    drawStar(s*(1+.46*interval(t-starAt,0,1.2,.4)))
+  }
   ctx.restore()
 }
 function stardust(s,t){
@@ -2159,6 +2235,7 @@ const rose=glow('#ff457e')
 
 function touchScene(x,y){
   const near=target=>target&&Math.hypot(x-target.x,y-target.y)<target.d
+  if(playing&&clockTime<13)return
   if(near(moonTarget)){
     meteorAt=performance.now()/1000
     sparkle(x,y)
@@ -2414,6 +2491,7 @@ function draw(ms){
   presents(s,scene,t)
   starlitPath(t)
   loveFireworks(s,t)
+  guideStar(t,s,centerY-s/2,radius)
   if(globe>.001)crystal(radius,t)
   snowfallLayer(t,true)
   drawTrail(t)
