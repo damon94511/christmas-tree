@@ -50,6 +50,22 @@ button:disabled{opacity:.5;cursor:wait}
 header{opacity:0}
 #music{font-size:12px}
 @media(max-height:600px){#music{position:fixed;right:2px;top:2px}#caption{top:76%}}
+#surprise{position:absolute;left:50%;top:65%;transform:translateX(-50%);width:max-content;max-width:94%;padding:12px 19px;border-radius:24px;border:1px solid #ffe9a755;color:#fff1c9;background:#341127ee;opacity:0;pointer-events:none;box-shadow:0 0 24px #ffce6444}
+#music{padding:10px}
+#hint{margin-bottom:4px}
+#hint:empty{display:none}
+@media(max-width:450px){button{padding:9px}#music{margin:2px}nav{padding:2px}#hint{font-size:11px}}
+h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff4cf,#ffd172 50%,#ff9683);background-clip:text;color:transparent}
+@media(min-aspect-ratio:6/5) and (min-width:700px){
+  header{left:3.5%;top:7%;width:32%;text-align:left}
+  h1{font-size:min(4.05vw,8vh);margin:12px 0}
+  header small{letter-spacing:4px;font-size:11px}
+  header p{margin:0;max-width:88%;font-size:min(1.33vw,19px)}
+  footer{top:5%;right:3%;width:auto;bottom:auto}
+  #hint{position:fixed;left:50%;bottom:1.8%;transform:translateX(-50%);padding:7px 18px;background:#041322ab;border-radius:22px}
+  #slide{max-height:61vh;max-width:58vw;top:48%}
+}
+@media(max-aspect-ratio:6/5){header{top:3%}h1{font-size:min(11vw,6vh)}}
 </style>
 <canvas aria-label="互动圣诞树"></canvas>
 <img id="slide" alt="">
@@ -57,8 +73,8 @@ header{opacity:0}
 <div id="intro">✦<em></em></div>
 <div id="caption"></div>
 <section id="letter"><strong></strong><article></article><address></address></section>
-<footer><span id="hint" role="status"></span><button hidden id="music">♫ 开启音乐</button>
-<nav id="controls"><button id="burst">✧ 绽放</button><button id="tone">换色</button><button class="gold" id="edit" hidden>制作贺卡 ↗</button></nav></footer>
+<div id="surprise" role="status"></div><footer><span id="hint" role="status"></span><button hidden id="music">♫ 开启音乐</button>
+<nav id="controls"><button id="burst">✧ 绽放</button><button id="tone">换色</button><button id="replay" hidden>重播</button><button class="gold" id="edit" hidden>制作贺卡 ↗</button></nav></footer>
 <audio id="song" src="./christmas.mp3" loop preload="auto"></audio>
 <!-- editor -->
 <script>
@@ -66,7 +82,7 @@ const $ = id => document.getElementById(id)
 const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d')
 const params = new URLSearchParams(location.hash.slice(1))
 const palettes = [
-  ['#08675c','#20b689','#a9ffcd','#ffcb60','#ff4851'],
+  ['#b66914','#ffbc36','#fff2a9','#ffb338','#ff3945'],
   ['#345699','#6cbeff','#defaff','#ffffff','#a089ff'],
   ['#893567','#e07193','#ffd0cc','#ffcd77','#ff5178']
 ]
@@ -96,6 +112,7 @@ function playCard(card){
   theme=card.theme
   setLights()
   photos=card.photos
+  frames=photos.slice(0,7).map(src=>{const image=new Image();image.src=src;return image})
   slide.style.opacity=0
   slide.removeAttribute('src')
   intro.firstChild.nodeValue='✦  '+(card.to||'给特别的你')+'  ✦'
@@ -112,8 +129,8 @@ function playCard(card){
 }
 const fade=value=>Math.max(0,Math.min(1,value))
 function timeline(t){
-  const end=12.8+photos.length*5.4
-
+  const photoStart=photos.length?14:21
+  const end=photoStart+3.8+photos.length*5.4
   const duration=end+Math.max(11,(story.letter||defaultLetter).length*.24)+4
   const time=(t-started+duration)%duration
   heart=fade(Math.min(time-end+3.8,end+.5-time))
@@ -125,15 +142,16 @@ function timeline(t){
   letter.style.pointerEvents=showLetter>.5?'auto':'none'
   letter.style.transform='translate(-50%,-50%) perspective(800px) rotateX('+(1-showLetter)*72+'deg)'
   header.style.opacity=(1-opening)*(1-showLetter)*fade(duration-time)
-  open=time>8.1 && time<end+.55
-  const index=Math.floor((time-9)/5.4)
+  $('hint').textContent=time>5 && time<photoStart-1?'轻点礼盒拆祝福 · 点夜空放烟花':''
+  open=time>photoStart-.9 && time<end+.55
+  const index=Math.floor((time-photoStart)/5.4)
   if(index<0||index>=photos.length){slide.style.opacity=caption.style.opacity=0;return}
   if(slide.dataset.index!==String(index)||!slide.hasAttribute('src')){
     slide.src=photos[index]
     slide.dataset.index=index
     caption.textContent=story.captions[index]||''
   }
-  const progress=(time-9)/5.4-index
+  const progress=(time-photoStart)/5.4-index
   const opacity=fade(Math.min(progress,1-progress)*7)
   slide.style.opacity=opacity
   caption.style.opacity=caption.textContent?opacity:0
@@ -161,8 +179,9 @@ let width,height,size,topY,angle=0,zoom=1,spread=0,open=false,drag
 function resize(){
   width=innerWidth
   height=innerHeight
-  size=Math.min(width*1.04,height*.48)
-  topY=height*.54-size*.5
+  const wide=width>=700 && width/height>=1.2
+  size=wide?height*.754:Math.min(width*1.08,height*.55)
+  topY=wide?height*.094:height*.516-size*.5
   const ratio=Math.min(devicePixelRatio,2)
   canvas.width=width*ratio
   canvas.height=height*ratio
@@ -179,19 +198,19 @@ const ground=Array.from({length:570},()=>[random()*circle,.16+.31*Math.sqrt(rand
 function addPoint(y,r,a,color,radius){
   points.push({y,r,a,color,radius,phase:random()*circle,fly:random()*.85+.15})
 }
-for(let i=0;i<8200;i++){
+for(let i=0;i<7200;i++){
   const y=Math.sqrt(random()), a=random()*circle
   const fringe=(y*8+.12*Math.sin(a*7)+.06*Math.sin(a*17))%1
-  const r=(.035+y*.36)*(.72+.28*fringe)*Math.sqrt(random())
+  const r=(.022+y*.34)*(.85+.21*fringe)*Math.sqrt(random())
   addPoint(y,r,a,Math.floor(random()**2*3),.001+random()*.0029)
 }
 for(let i=0;i<1550;i++){
   const y=i/1600
   addPoint(y+random()*.013,.026+.36*y+random()*.016,y*circle*5.3,3,i%12?.0018:.005)
 }
-for(let i=0;i<210;i++){
+for(let i=0;i<720;i++){
   const y=Math.sqrt(random())*.95
-  addPoint(y,.03+y*.327,random()*circle,i%3?3:4,.004+random()*.008)
+  addPoint(y,.03+y*.327,random()*circle,i%8?3:4,.003+random()*.006)
 }
 function glow(color){
   const sprite=document.createElement('canvas')
@@ -206,7 +225,14 @@ let lights
 function setLights(){lights=palettes[theme].map(glow)}
 setLights()
 $('tone').onclick=()=>{theme=(theme+1)%palettes.length;setLights()}
+$('replay').onclick=()=>{
+  $('replay').hidden=true
+  $('burst').textContent='✧ 绽放'
+  playCard({...story,theme})
+  $('controls').hidden=false
+}
 function toggle(){
+  if(story)$('replay').hidden=false
   playing=false
   heart=0
   opening=0
@@ -224,7 +250,7 @@ canvas.onpointerdown=e=>{
 }
 canvas.onpointermove=e=>{if(drag)angle=drag.angle+(e.clientX-drag.x)*.01}
 canvas.onpointerup=e=>{
-  if(!playing && drag && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)toggle()
+  if(drag && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)touchScene(e.clientX,e.clientY)
   drag=null
 }
 canvas.onpointercancel=()=>drag=null
@@ -239,8 +265,287 @@ function drawStar(s){
   ctx.fillStyle='#ffdf82'
   ctx.fill()
   ctx.strokeStyle='#fff9d8'
+  ctx.lineWidth=1.6
   ctx.stroke()
 }
+const backdrop=document.createElement('canvas')
+function winter(){
+  backdrop.width=canvas.width
+  backdrop.height=canvas.height
+  const brush=backdrop.getContext('2d')
+  brush.scale(canvas.width/width,canvas.height/height)
+  const skyColor=brush.createLinearGradient(0,0,0,height)
+  skyColor.addColorStop(0,'#030615')
+  skyColor.addColorStop(.55,'#0b1b37')
+  skyColor.addColorStop(.8,'#335270')
+  skyColor.addColorStop(1,'#111527')
+  brush.fillStyle=skyColor
+  brush.fillRect(0,0,width,height)
+  function haze(x,y,r,rgb){
+    const light=brush.createRadialGradient(x,y,0,x,y,r)
+    light.addColorStop(0,rgb+'af');light.addColorStop(.4,rgb+'33');light.addColorStop(1,rgb+'00')
+    brush.fillStyle=light
+    brush.fillRect(x-r,y-r,r*2,r*2)
+  }
+  haze(width*.5,height*.53,size*.79,'#ad6321')
+  const moonX=width*.84,moonY=height*.245,m=Math.min(width,height)*.038
+  haze(moonX,moonY,m*4,'#ffe1a2')
+  brush.fillStyle='#fff3ce'
+  brush.beginPath()
+  brush.arc(moonX,moonY,m,-.35,Math.PI*1.3)
+  brush.bezierCurveTo(moonX-m*.62,moonY+m*.26,moonX+m*.65,moonY+m*.42,moonX+m*.94,moonY-m*.34)
+  brush.fill()
+  for(let layer=0;layer<3;layer++){
+    const base=height*(.74+.06*layer)
+    brush.fillStyle=['#1d3351','#11223a','#091629'][layer]
+    for(let x=0;x<width;x+=2){
+      const y=base+Math.sin(x/width*8+layer*4)*height*.035+Math.sin(x/width*28+layer)*height*.009
+      brush.fillRect(x,y,3,height-y)
+      const h=(.02+random()*.08)*(layer+1)*height*(.3+Math.abs(x/width-.5))
+      brush.beginPath()
+      brush.moveTo(x,y-h)
+      brush.lineTo(x-h*.19,y+4)
+      brush.lineTo(x+h*.19,y+4)
+      brush.fill()
+    }
+  }
+  for(let i=0;i<95;i++){
+    const x=random()*width,y=(.775+random()*.062)*height
+    haze(x,y,3+random()*6,'#ffbd5b')
+    brush.fillStyle='#ffdf91';brush.fillRect(x,y,1.8,1.8)
+  }
+  const horizon=topY+size*.96
+  const ice=brush.createLinearGradient(0,horizon,0,height)
+  ice.addColorStop(0,'#627897');ice.addColorStop(.3,'#304462');ice.addColorStop(1,'#060c1c')
+  brush.fillStyle=ice
+  brush.beginPath()
+  brush.ellipse(width/2,horizon+height*.18,width*.95,height*.18,0,0,circle)
+  brush.fill()
+  brush.save()
+  brush.translate(width/2,topY+size*1.025)
+  brush.scale(1,.18)
+  haze(0,0,size*.72,'#ffd58a')
+  brush.restore()
+}
+winter()
+window.addEventListener('resize',winter)
+let frames=[]
+function orbit(s,t,front,alpha){
+  ctx.save()
+  frames.forEach((photo,i)=>{
+    const a=t*.36+i*circle/frames.length,depth=Math.cos(a)
+    if(!photo.naturalWidth||(depth>0)!==front)return
+    const d=s*(.134+depth*.033),w=d*Math.min(1.36,photo.naturalWidth/photo.naturalHeight)
+    const h=Math.min(d*1.5,w*photo.naturalHeight/photo.naturalWidth)
+    const radius=Math.min(width*.408,s*.65)
+    ctx.save()
+    ctx.globalAlpha=alpha*(.78+depth*.22)
+    ctx.translate(Math.sin(a)*radius,s*(.58+depth*.19+Math.sin(a*2)*.12))
+    ctx.rotate(Math.sin(a)*.16)
+    ctx.scale(.66+.34*Math.abs(depth),1)
+    ctx.fillStyle='#edc47b'
+    ctx.fillRect(-w/2-3,-h/2-3,w+6,h+6)
+    ctx.drawImage(photo,-w/2,-h/2,w,h)
+    ctx.restore()
+  })
+  ctx.restore()
+}
+
+const ornaments=Array.from({length:92},(_,i)=>({
+  y:.10+.86*Math.sqrt(i/92),a:i*2.39996,r:.012+.011*random(),color:i%5
+}))
+const parcels=[
+  [-.344,1.025,.166,'#ce263b','#ffda76'],[.33,1.03,.157,'#147c79','#f7d178'],
+  [-.215,1.06,.119,'#e6ac48','#a31835'],[.214,1.074,.133,'#b61836','#ffe9a0'],
+  [.098,1.07,.086,'#fff1c0','#c62f44'],[-.106,1.079,.081,'#087874','#efcd6a']
+]
+const wishes=['送你一整个冬天的好心情','愿明年的每一次出发，都有人同行','送你一个不用早起的清晨','愿你一直有被偏爱的底气','下一场雪，我们一起看吧','这颗星星，特意为你留着']
+const fireworks=[]
+const hitBoxes=[]
+let selected=-1,openedAt=-10,nextFirework=0
+function fire(x,y,t){
+  fireworks.push({x,y,start:t,hue:[39,350,175,210,290][Math.floor(random()*5)]})
+  if(fireworks.length>6)fireworks.shift()
+}
+function sky(t){
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  const progress=(t%6)/1.6
+  if(progress<1){
+    const x=width*(.95-progress*.85),y=height*(.04+progress*.35)
+    const tail=ctx.createLinearGradient(x,y,x+140,y-70)
+    tail.addColorStop(0,'#fff6d1')
+    tail.addColorStop(1,'#9bceff00')
+    ctx.strokeStyle=tail
+    ctx.globalAlpha=Math.sin(progress*Math.PI)
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+140,y-70);ctx.stroke()
+    ctx.drawImage(lights[3],x-10,y-10,20,20)
+  }
+  if(t>nextFirework && opening<.1){
+    nextFirework=t+2.5+random()*2
+    fire(width*(random()>.5?.84:.16),height*(.22+random()*.36),t)
+  }
+  for(const f of fireworks){
+    const age=t-f.start
+    if(age>2.1)continue
+    ctx.strokeStyle='hsl('+f.hue+' 95% 72%)'
+    for(let i=0;i<65;i++){
+      const a=i*2.4, r=(.08+.13*(i%7)/6)*Math.min(width,height)
+      const x=Math.sin(a)*r,y=Math.cos(a)*r
+      ctx.globalAlpha=fade(1-age*.49)*(.66+.32*Math.sin(i+age*13))
+      ctx.beginPath()
+      for(const offset of [.13,0]){
+        const u=Math.max(0,age-offset), k=1-Math.exp(-2*u)
+        ctx.lineTo(f.x+x*k,f.y+y*k+u*u*r*.12)
+      }
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
+}
+function foliage(s,alpha){
+  ctx.save()
+  ctx.globalAlpha=alpha
+  const colors=palettes[theme]
+  for(let tier=7;tier>=0;tier--){
+    const y=(.155+tier*.117)*s, r=.37*y+.012*s
+    const shade=ctx.createLinearGradient(0,y-.24*s,0,y+.04*s)
+    shade.addColorStop(0,'#041320')
+    shade.addColorStop(.73,colors[0])
+    shade.addColorStop(1,'#02171e')
+    ctx.fillStyle=shade
+    ctx.beginPath()
+    ctx.moveTo(0,Math.max(.02*s,y-.29*s))
+    for(let i=0;i<=100;i++){
+      const k=i/50-1,fringe=Math.sin(k*19+angle*4+tier)*s*.01
+      ctx.lineTo(k*r,y+fringe+(i%2)*.021*s-.052*s*k*k)
+    }
+    ctx.fill()
+    for(let j=0;j<26;j++){
+      const a=j*circle/26+angle+tier
+      if(Math.cos(a)<0)continue
+      const x=Math.sin(a)*r,tip=y+s*(.039*Math.cos(a)+.011*Math.sin(j*43))
+      ctx.strokeStyle=colors[1]+'42'
+      ctx.lineWidth=s*.002
+      ctx.beginPath()
+      for(let i=1;i<=15;i++){
+        const u=i/15,px=x*(.38+.62*u),py=tip-(1-u)*s*.111
+        ctx.moveTo(px,py);ctx.lineTo(px+s*.017,py+s*.018)
+        ctx.moveTo(px,py);ctx.lineTo(px-s*.017,py+s*.018)
+      }
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
+}
+function baubles(s,alpha,t){
+  ctx.save()
+  const colors=['#df1933','#ffc34b','#048577','#ffcd66','#c42331']
+  for(const item of ornaments){
+    const a=item.a+angle,depth=Math.cos(a)
+    if(depth<-.08)continue
+    const x=Math.sin(a)*(.368*item.y+.034)*s,y=item.y*s+depth*.05*item.y*s
+    const r=item.r*s*(.68+.31*depth)
+    ctx.globalAlpha=alpha*fade((depth+.08)*6)
+    ctx.fillStyle='#efbe6b'
+    ctx.fillRect(x-r*.25,y-r*1.24,r*.5,r*.45)
+    const glass=ctx.createRadialGradient(x-r*.36,y-r*.48,0,x,y,r)
+    glass.addColorStop(0,'#ffffff')
+    glass.addColorStop(.13,colors[item.color])
+    glass.addColorStop(.55,'#3c1618')
+    glass.addColorStop(.86,colors[item.color])
+    glass.addColorStop(1,'#401627')
+    ctx.fillStyle=glass
+    ctx.beginPath();ctx.arc(x,y,r,0,circle);ctx.fill()
+    if(item.color===1||item.color===0){
+      ctx.strokeStyle='#ffe0a2'
+      ctx.lineWidth=r*.11
+      ctx.beginPath();ctx.ellipse(x,y,r*.95,r*.27,0,0,Math.PI);ctx.stroke()
+    }
+    if(Math.sin(t*2+item.a)>.91){
+      ctx.fillStyle='white'
+      ctx.fillRect(x-.4*r-1.5*r,y-.5*r,3*r,1)
+      ctx.fillRect(x-.4*r,y-2*r,1,3*r)
+    }
+  }
+  ctx.restore()
+}
+function gift(x,y,d,color,ribbon,lift){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(d,d)
+  function face(fill,...coords){
+    ctx.fillStyle=fill
+    ctx.beginPath()
+    for(let i=0;i<coords.length;i+=2)ctx.lineTo(coords[i],coords[i+1])
+    ctx.closePath()
+    ctx.fill()
+  }
+  function sheen(base){
+    const g=ctx.createLinearGradient(-.48,0,.45,0)
+    g.addColorStop(0,base);g.addColorStop(.45,'#fff4c1');g.addColorStop(.75,base);g.addColorStop(1,'#ad7131')
+    return g
+  }
+  ctx.fillStyle='#02051480'
+  ctx.beginPath();ctx.ellipse(0,-.015,.64,.105,0,0,circle);ctx.fill()
+  const satin=sheen(ribbon)
+  function box(w,top,h){
+    const left=-w/2,right=w/2,edge=w*.21,bottom=top+h
+    face(color,left,top,edge,top+.046,edge,bottom+.046,left,bottom)
+    face(color,edge,top+.046,right,top-.064,right,bottom-.064,edge,bottom+.046)
+    face(satin,-.23,top+.014,-.094,top+.026,-.094,bottom+.026,-.23,bottom+.014)
+    face(ribbon,.29,top+.02,.39,top-.02,.39,bottom-.02,.29,bottom+.02)
+    face('#08071766',edge,top+.046,right,top-.064,right,bottom-.064,edge,bottom+.046)
+    face(color,left,top,-.19,top-.115,right,top-.064,edge,top+.046)
+    face('#fff4cd48',left,top,-.19,top-.115,right,top-.064,edge,top+.046)
+    face(satin,-.23,top+.014,.071,top-.095,.209,top-.086,-.094,top+.026)
+  }
+  box(.95,-.72,.72)
+  ctx.fillStyle='#ffedb66b'
+  for(let i=0;i<4;i++)for(let j=0;j<5;j++){
+    ctx.fillRect(-.43+i*.18+j%2*.05,-.53+j*.112,.023,.023)
+  }
+  if(lift>0)ctx.drawImage(lights[3],-1,-1.8,2,2)
+  ctx.translate(0,-.82-lift*.62)
+  ctx.rotate(lift*.25)
+  box(1.04,-.053,.18)
+  ctx.lineWidth=.053
+  ctx.strokeStyle=satin
+  for(const sign of [-1,1]){
+    ctx.beginPath()
+    ctx.moveTo(-.03,-.1)
+    ctx.bezierCurveTo(-.03+sign*.24,-.59,-.03+sign*.62,-.18,-.03,-.1)
+    ctx.stroke()
+    face(satin,-.03,-.11,sign*.21,-.022,sign*.29,.085,sign*.14,.013)
+  }
+  ctx.restore()
+}
+function presents(s,alpha,t){
+  hitBoxes.length=0
+  const elapsed=t-openedAt
+  ctx.save()
+  ctx.globalAlpha=alpha
+  parcels.forEach(([x,y,d,color,ribbon],i)=>{
+    const lift=i===selected?fade(Math.min(elapsed*5,(3-elapsed)*3)):0
+    const left=x*s,base=y*s
+    gift(left,base,d*s,color,ribbon,lift)
+    if(alpha>.6)hitBoxes.push({i,x:width/2+left,y:topY+(size-s)/2+base-d*s*.48,d:Math.max(22,d*s*.6)})
+  })
+  ctx.restore()
+  $('surprise').style.opacity=fade(Math.min(elapsed*4,3-elapsed))
+}
+function touchScene(x,y){
+  const box=hitBoxes.findLast(item=>Math.abs(x-item.x)<item.d && Math.abs(y-item.y)<item.d)
+  const t=performance.now()/1000
+  if(box){
+    selected=box.i
+    openedAt=t
+    $('surprise').textContent='✦ '+wishes[selected]+' ✦'
+    fire(x,y-50,t)
+  }else if(!playing)toggle()
+  else fire(x,y,t)
+}
+
 let previous=0
 function draw(ms){
   const t=ms/1000,dt=Math.min(.05,t-previous)
@@ -248,16 +553,38 @@ function draw(ms){
   if(playing)timeline(t)
   if(!drag)angle+=dt*.23
   spread+=(Number(open)-spread)*(1-Math.exp(-dt*4))
-  ctx.clearRect(0,0,width,height)
+  ctx.globalAlpha=1
+  ctx.drawImage(backdrop,0,0,width,height)
+  sky(t)
   ctx.fillStyle='#e2f6ff'
   for(const [x,y,k] of snow){
+    if(k>.89){
+      const px=x*width+Math.cos(t*.45+x*25)*20,py=(y*height+t*22)%height
+      ctx.globalAlpha=.35+.22*Math.sin(t+x*4)
+      ctx.drawImage(lights[3],px-11,py-11,22,22)
+      ctx.fillRect(px-4,py,8,.8);ctx.fillRect(px,py-4,.8,8)
+      continue
+    }
     ctx.globalAlpha=.18+k*.65
     ctx.fillRect(x*width+12*Math.sin(t*.4+y*40),(y*height+t*(3+25*k))%height,1+k*2,1+k*2)
   }
   ctx.save()
   const s=size*zoom
   ctx.translate(width/2,topY+(size-s)/2)
+  const visible=(1-opening)*(1-spread)
+  ctx.globalAlpha=1
+  if(visible>.01){
+    orbit(s,t,false,visible)
+    if(theme!==0)foliage(s,visible*.52)
+  }
   ctx.globalCompositeOperation='lighter'
+  if(visible>.01){
+    ctx.globalAlpha=.15*visible
+    for(let j=1;j<=6;j++){
+      const reach=(.11+.09*j)*s
+      ctx.drawImage(lights[3],-reach,s*j*.146-reach,2*reach,2*reach)
+    }
+  }
   for(const p of points){
     const a=angle+p.a+opening*3.5, depth=Math.cos(a), r=p.r+(spread+opening*1.45)*p.fly
     let x=Math.sin(a)*r*s,y=(p.y+depth*r*.16+(spread+opening*2)*.33*Math.sin(p.phase+t*.3))*s
@@ -266,21 +593,50 @@ function draw(ms){
       x+=(16*Math.sin(b)**3*scale-x)*heart
       y+=(s*.44-scale*(13*Math.cos(b)-5*Math.cos(2*b)-2*Math.cos(3*b)-Math.cos(4*b))-y)*heart
     }
-    ctx.globalAlpha=(1-opening*.77)*(.66+.33*depth)*(.75+.25*Math.sin(t*2+p.phase))
+    ctx.globalAlpha=(p.color<3?.96:1)*(1-opening*.77)*(.66+.33*depth)*(.75+.25*Math.sin(t*2+p.phase))
     if(p.color<3){
-      ctx.fillStyle=heart>.5?'#ff899b':palettes[theme][p.color]
-      ctx.fillRect(x,y,s*p.radius,s*p.radius)
+      ctx.fillStyle=p.phase<2.9 && !heart?'#ffdf86':heart>.5?'#ff899b':palettes[theme][p.color]
+      ctx.fillRect(x,y,s*p.radius*1.65,s*p.radius*1.65)
     }else{
-      const d=s*p.radius*(5-3*heart)
+      const d=s*p.radius*(4.6-2.6*heart)
       ctx.drawImage(lights[p.color],x-d,y-d,d*2,d*2)
     }
   }
   ctx.globalAlpha=(1-spread)*(1-opening)
+  if(visible>.1){
+    for(let i=0;i<128;i++){
+      const y=.065+i*.0071,a=angle+y*circle*5.3+.25
+      if(Math.cos(a)<0)continue
+      const r=.049+.36*y,x=Math.sin(a)*r*s,h=(y+.16*r*Math.cos(a))*s
+      const bulb=s*(.0046+.002*Math.sin(t*3+i*.3))
+      ctx.fillStyle=['#ffce7e','#ff393c','#fa9e41','#78ccff'][i%4]
+      ctx.beginPath();ctx.arc(x,h,bulb,0,circle);ctx.fill()
+    }
+  }
   for(const [start,radius,d] of ground){
     const a=start+angle,r=s*radius
     ctx.drawImage(lights[3],Math.cos(a)*r-d/2,s*1.02+Math.sin(a)*r*.16-d/2,d,d)
   }
   drawStar(s)
+  ctx.globalCompositeOperation='source-over'
+  if(visible>.01){
+    baubles(s,visible,t)
+    ctx.save()
+    ctx.globalAlpha=visible
+    for(let j=0;j<46;j++){
+      const a=j*2.39996+angle
+      if(Math.cos(a)<0)continue
+      const y=.12+.8*Math.sqrt(j/46),r=.045+.31*y
+      ctx.save()
+      ctx.translate(Math.sin(a)*r*s,(y+Math.cos(a)*r*.15)*s)
+      ctx.rotate(Math.sin(a*3+t*.5)*.45)
+      gift(0,0,s*(.026+.023*y),['#b11c26','#0d523b','#114938','#a93124'][j%4],'#ffdc82',0)
+      ctx.restore()
+    }
+    ctx.restore()
+  }
+  presents(s,visible,t)
+  orbit(s,t,true,visible)
   ctx.restore()
   requestAnimationFrame(draw)
 }
