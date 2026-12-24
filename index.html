@@ -155,14 +155,13 @@ const palettes = [
   ['#893567','#e07193','#ffd0cc','#ffcd77','#ff5178']
 ]
 let theme = [1,2].includes(+params.get('c')) ? +params.get('c') : 0
-const greeting = '愿你有雪可赏，有人可念，岁岁平安'
+const greeting = '今天想借圣诞节，偷偷偏心你一次。'
 $('wish').textContent = params.get('w')?.slice(0,32) || greeting
 const song=$('song'), slide=$('slide')
 let started=0,photos=[],playing=false,story,opening=1,heart=0
 const header=document.querySelector('header')
 const intro=$('intro'),letter=$('letter'),caption=$('caption')
-const defaultLetter='选照片的时候，我又把那些日子过了一遍。\n原来最舍不得删掉的，都是些很普通的瞬间。\n下一个圣诞节，我们再一起拍几张吧。'
-song.src=location.hostname==='127.0.0.1'?'./christmas.mp3':'./christmas.mp3?v=sleigh'
+const defaultLetter='其实，做这棵树的时候，我一直在想，你看到它会不会笑。\n每次遇到好玩的事，我都想先讲给你听。后来才发现，原来这就是喜欢一个人的样子。\n我喜欢你，也想再多了解你一点。如果你愿意，找个晚上一起去看灯吧。热可可我来请。'
 song.volume=.36
 function playMusic(){
   song.play().then(()=> $('music').textContent='♫ 暂停音乐').catch(error=>{
@@ -187,12 +186,18 @@ function playCard(card){
   slide.removeAttribute('src')
   intro.firstChild.nodeValue='Merry Christmas'
   intro.querySelector('em').textContent=(card.to?card.to+'，':'')+'今晚的第一颗星，留给你。'
-  letter.querySelector('strong').textContent=(card.to||'亲爱的你')+'，'
+  letter.querySelector('strong').textContent=(card.to||'嗨')+'，'
   letter.querySelector('article').textContent=card.letter||defaultLetter
-  letter.querySelector('address').textContent=card.from||'圣诞快乐 ♡'
-  $('music').hidden=false
-  song.currentTime=0
-  playMusic()
+  letter.querySelector('address').textContent=card.from||'那个想约你看灯的人'
+  song.pause()
+  song.removeAttribute('src')
+  song.load()
+  const hasSong=typeof card.music==='string'&&card.music.startsWith('data:audio/mpeg;base64,')
+  $('music').hidden=!hasSong
+  if(hasSong){
+    song.src=card.music
+    playMusic()
+  }
   zoom=1
   playing=true
   started=performance.now()/1000
@@ -273,26 +278,7 @@ function fly(t){
   ctx.globalAlpha=.9
   ctx.drawImage(lights[4],x+w*.97-16,noseY-16,32,32)
   ctx.restore()
-  for(let i=0;i<3;i++){
-    const release=.28+i*.16,p=(u-release)*5.7
-    if(p<=0||p>=1)continue
-    const start=flightPoint(release)
-    const target=parcels[i]
-    const endX=width/2+target[0]*size*.631,endY=topY+size*(target[1]*.631+.36)
-    const x0=start.x+start.w*.12,y0=start.y+start.w*.18
-    const px=x0+(endX-x0)*p,py=y0+(endY-y0)*p*p
-    const d=size*(.016+p*.019)
-    ctx.save()
-    ctx.translate(px,py)
-    ctx.globalAlpha=interval(p,0,1,.11)
-    ctx.drawImage(amber,-d*4,-d*4,d*8,d*8)
-    parcel(d,p*5,i,t)
-    ctx.restore()
-    if(p>.92&&p<.98 && t-lastDrop>.8){fire(px,py,t);lastDrop=t}
-  }
 }
-let lastDrop=-10
-
 let nextTheme=0,transitionAt=-10,lastStep=-1
 let previousColors
 function cycleColors(t){
@@ -328,14 +314,14 @@ function timeline(t){
   intro.style.transform='translate(-50%,-50%) scale('+(1+Math.min(time,12)*.006)+')'
   deliver(time-letterAt,letterEnd-time)
   header.style.opacity=(1-opening)*(1-message)*(1-smooth(spread*2))*(1-finale)*smooth((stageEnd-time)/3)
-  $('hint').textContent=time>14 && time<35?'轻点礼盒拆祝福 · 点夜空放烟花':''
+  $('hint').textContent=time>21 && time<35?'轻点礼盒拆祝福 · 点夜空放烟花':''
   let line='',opacity=0
   const lines=[
-    [36,44,'从那么多颗星星里，'],
-    [44,53,'我一眼就认出了你。'],
-    [lastPhoto,lastPhoto+11,'想和你一起，把寻常的日子过得长一点。'],
-    [lastPhoto+13,letterAt-1,story.to?story.to+'，这颗心送给你。':'今晚，有一颗星只为你亮。'],
-    [letterEnd+1,stageEnd-1,'明年下雪的时候，我们还要一起看。']
+    [36,44,'我看见好看的灯，第一反应是拍下来。'],
+    [44,53,'第二反应，是想发给你。'],
+    [lastPhoto,lastPhoto+11,'如果能一起走走，我想挑那条更远的路。'],
+    [lastPhoto+13,letterAt-1,story.to?story.to+'，我好像越来越喜欢你了。':'我好像越来越喜欢你了。'],
+    [letterEnd+1,stageEnd-1,'圣诞快乐。希望下次看灯，身边是你。']
   ]
   for(const [start,end,text] of lines){
     if(time>start&&time<end){line=text;opacity=interval(time,start,end,2)}
@@ -400,7 +386,7 @@ async function loadCard(){
   const id=params.get('card')
   if(!id){
     if(!$('card')){
-      playCard({theme,photos:[],captions:[],wish:$('wish').textContent,letter:'我把今晚的第一颗星，留在了这棵树上。\n愿你忙了一整年，也能有个慢下来的晚上。\n热饮在手边，喜欢的人在身旁。圣诞快乐！'})
+      playCard({theme,photos:[],captions:[],wish:$('wish').textContent,letter:defaultLetter})
       $('controls').hidden=false
     }else{opening=0;header.style.opacity=1}
     return
@@ -587,7 +573,7 @@ const parcels=[
   [-.215,1.06,.119,'#e6ac48','#a31835'],[.214,1.074,.133,'#b61836','#ffe9a0'],
   [.098,1.07,.086,'#fff1c0','#c62f44'],[-.106,1.079,.081,'#087874','#efcd6a']
 ]
-const wishes=['送你一整个冬天的好心情','愿明年的每一次出发，都有人同行','送你一个不用早起的清晨','愿你一直有被偏爱的底气','下一场雪，我们一起看吧','这颗星星，特意为你留着']
+const wishes=['第一颗星，给今天的你。','想请你喝杯热可可。','有些话，见到你就忘了怎么说。','今天也想听你讲讲你的日常。','下一场雪，想和你一起看。','最想收到的礼物，是你的一句好呀。']
 const fireworks=[]
 const hitBoxes=[]
 let selected=-1,openedAt=-10,nextFirework=0
@@ -784,7 +770,7 @@ function stardust(s,t){
   ctx.restore()
 }
 
-function gift(x,y,d,color,ribbon,lift){
+function gift(x,y,d,color,ribbon,lift,landed){
   ctx.save()
   ctx.translate(x,y)
   ctx.scale(d,d)
@@ -800,8 +786,10 @@ function gift(x,y,d,color,ribbon,lift){
     g.addColorStop(0,base);g.addColorStop(.45,'#fff4c1');g.addColorStop(.75,base);g.addColorStop(1,'#ad7131')
     return g
   }
-  ctx.fillStyle='#02051480'
-  ctx.beginPath();ctx.ellipse(0,-.015,.64,.105,0,0,circle);ctx.fill()
+  if(landed){
+    ctx.fillStyle='#02051480'
+    ctx.beginPath();ctx.ellipse(0,-.015,.64,.105,0,0,circle);ctx.fill()
+  }
   const satin=sheen(ribbon)
   function box(w,top,h){
     const left=-w/2,right=w/2,edge=w*.21,bottom=top+h
@@ -834,20 +822,101 @@ function gift(x,y,d,color,ribbon,lift){
   }
   ctx.restore()
 }
+const fallTime=2.35
+const releaseTimes=[18.5,26.9,20.18,25.22,23.54,21.86]
+function landingGlow(x,y,d,age){
+  if(age<0||age>1.65)return
+  const progress=age/1.65
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.globalCompositeOperation='lighter'
+  ctx.globalAlpha=(1-progress)**2
+  ctx.drawImage(amber,-2*d,-2*d,4*d,4*d)
+  ctx.strokeStyle='#ffdb91'
+  ctx.lineWidth=1.6
+  ctx.beginPath()
+  ctx.ellipse(0,0,d*(.3+progress*2),d*(.08+progress*.45),0,0,circle)
+  ctx.stroke()
+  for(let i=0;i<46;i++){
+    const a=i*2.39996,speed=.6+(i%9)*.14
+    const px=d*speed*Math.cos(a)*progress*1.7
+    const py=d*(progress*progress*3.5-progress*(2.8+speed*1.55))
+    if(py>0)continue
+    const radius=d*(.08+.065*Math.sin(i+age*12))
+    ctx.drawImage(amber,px-radius,py-radius,radius*2,radius*2)
+  }
+  ctx.restore()
+}
 function presents(s,alpha,t){
   hitBoxes.length=0
   const elapsed=t-openedAt
-  ctx.save()
-  ctx.globalAlpha=alpha
+  const floorY=topY+(size-s)/2+s*.36
   parcels.forEach(([x,y,d,color,ribbon],i)=>{
-    const lift=i===selected?fade(Math.min(elapsed*5,(3-elapsed)*3)):0
-    const left=x*s,base=y*s
-    gift(left,base,d*s,color,ribbon,lift)
-    if(alpha>.6)hitBoxes.push({i,x:width/2+left*.631,y:topY+(size-s)/2+s*.36+.631*(base-d*s*.48),d:Math.max(22,d*s*.6)})
+    const age=clockTime-releaseTimes[i]-fallTime
+    if(age < -fallTime||alpha<.01)return
+    const endX=width/2+x*s*.631,endY=floorY+y*s*.631
+    const side=d*s*.631
+    ctx.save()
+    ctx.globalAlpha=alpha
+    if(age<0){
+      const p=1+age/fallTime
+      const start=flightPoint((releaseTimes[i]-15)/15)
+      const x0=start.x+start.w*.12,y0=start.y+start.w*.23
+      const px=x0+(endX-x0)*smooth(p)+Math.sin(p*Math.PI)*side*.65
+      const py=y0+(endY-y0)*p*p
+      for(let n=1;n<21;n++){
+        const q=Math.max(0,p-n*.009)
+        const tx=x0+(endX-x0)*smooth(q)+Math.sin(q*Math.PI)*side*.65
+        const ty=y0+(endY-y0)*q*q
+        const r=side*(.25-n*.01)
+        ctx.globalAlpha=alpha*(1-n/21)
+        ctx.drawImage(amber,tx-r,ty-r*2,2*r,2*r)
+      }
+      ctx.globalAlpha=alpha*smooth(p*8)
+      ctx.translate(px,py)
+      ctx.rotate((1-p)*Math.sin(p*7+i)*.7)
+      gift(0,0,side*(.28+.72*p),color,ribbon,0,false)
+    }else{
+      const bounce=Math.abs(Math.sin(age*10))*Math.exp(-age*4)
+      const lift=i===selected?fade(Math.min(elapsed*5,(3-elapsed)*3)):0
+      gift(endX,endY-side*.48*bounce,side,color,ribbon,lift,true)
+      landingGlow(endX,endY,side,age)
+      if(alpha>.6)hitBoxes.push({i,x:endX,y:endY-side*.48,d:Math.max(19,side*.55)})
+    }
+    ctx.restore()
   })
-  ctx.restore()
   $('surprise').style.opacity=fade(Math.min(elapsed*4,3-elapsed))
 }
+function loveFireworks(s,t){
+  if(heart<.05&&finale<.05)return
+  const intensity=Math.max(heart,finale)
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  for(let i=0;i<2;i++){
+    const u=(clockTime*.31+i*.53)%1
+    const cx=width*(i?.82:.18),cy=height*(i?.38:.28)
+    const r=Math.min(width*.13,s*.16)
+    if(u<.21){
+      const py=cy+height*.52*(1-u/.21)**2
+      ctx.globalAlpha=intensity
+      ctx.drawImage(amber,cx-12,py-12,24,24)
+      continue
+    }
+    const age=(u-.21)/.79
+    for(let k=0;k<100;k++){
+      const a=k*circle/100
+      const scale=r*(1-Math.exp(-age*6))*(1+.06*Math.cos(37*k))
+      const x=cx+Math.sin(a)**3*scale
+      const y=cy-scale*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16+age*age*r*.6
+      const d=3+4*(.5+.5*Math.sin(t*10+k))
+      ctx.globalAlpha=intensity*(1-age)*.95
+      ctx.drawImage(i?amber:rose,x-d,y-d,2*d,2*d)
+    }
+  }
+  ctx.restore()
+}
+const rose=glow('#ff457e')
+
 function touchScene(x,y){
   const box=hitBoxes.findLast(item=>Math.abs(x-item.x)<item.d && Math.abs(y-item.y)<item.d)
   const t=performance.now()/1000
@@ -913,13 +982,10 @@ function draw(ms){
     orbit(s,t,true,visible)
   }
   if(spread>.001)stardust(s,t)
-  ctx.save()
-  ctx.translate(0,s*.36)
-  ctx.scale(.631,.631)
-  presents(s,visible,t)
-  ctx.restore()
   ctx.restore()
   fly(t)
+  presents(s,visible,t)
+  loveFireworks(s,t)
   requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)
