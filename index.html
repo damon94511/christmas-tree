@@ -254,7 +254,7 @@ body.inTown footer,body.inTown #farewell,body.inTown #seekbar,body.inTown #surpr
 #robot canvas{width:100%;height:100%;display:block;pointer-events:none}
 #robot:focus-visible{outline:1px solid #ffedba;border-radius:50%}
 #slide.labFrame.warm{border-color:#ffe2b5;box-shadow:0 0 22px #ffbd6d4d,0 18px 52px #14062088}
-#slide.labFrame{max-width:48vw;max-height:46vh;border:1px solid #9efbff;border-radius:5px;box-shadow:0 0 12px #6ceeff99,0 0 45px #3eaaff3b,0 20px 60px #0009}
+#slide.labFrame{max-width:46vw;max-height:34vh;border:1px solid #9efbff;border-radius:5px;box-shadow:0 0 12px #6ceeff99,0 0 45px #3eaaff3b,0 20px 60px #0009}
 #scanner{position:absolute;left:0;top:0;height:2px;pointer-events:none;background:linear-gradient(90deg,#42d6ff00,#bcffff 18%,white,#baffff 82%,#42d6ff00);box-shadow:0 0 12px #30cfff,0 -6px 21px #41d5ff}
 #moreTools{display:none}
 #lightShow{color:#ffedba}
@@ -291,7 +291,7 @@ body.inTown footer,body.inTown #farewell,body.inTown #seekbar,body.inTown #surpr
   body.treeView #controls:not(.expanded) #replay{display:none}
   body.treeView #controls[hidden]{display:flex!important}
   #controls button{font-size:12px;padding:10px}
-  #slide.labFrame{max-height:37dvh;max-width:65vw}
+  #slide.labFrame{max-height:min(34dvh,calc(46dvh - 73px));max-width:62vw}
   body.projecting #extraNote{top:77%;text-wrap:balance;padding:10px 14px}
   body.projecting #caption{top:67%}
 }
@@ -375,7 +375,6 @@ function playCard(card){
   photos=card.photos
   planPhotos()
   buildMiniatures()
-  frames=photos.slice(0,7).map(src=>{const image=new Image();image.src=src;return image})
   slide.style.opacity=0
   slide.removeAttribute('src')
   intro.firstChild.nodeValue='Merry Christmas'
@@ -772,6 +771,52 @@ const cameraMoves=[
   [0,13,18,0,2,-190],[-8,-8,-3,-10,-4,-90],[0,0,3,9,-6,-430],
   [-12,4,2,-18,0,44],[0,5,8,0,0,-185]
 ]
+// 照片、设备和接触点共用相册进度，按住或滑动时同步。
+function stagePhoto(device,p,shift){
+  const enter=smooth(p/.31)
+  const leave=smooth((p-.8)/.2)
+  const carry=1-enter+leave
+  const lift=Math.sin(enter*Math.PI)
+  const tap=currentGuest===device?interval(secondsNow()-pingAt,0,1.2,.52):0
+  const h=slide.offsetHeight
+  let x=width*.5+shift,y=height*.37,k=1
+  switch(device){
+    case 0:
+      k=1-.56*carry
+      y=height*(.466+.055*carry-.009*lift-.012*tap)-h*k/2
+      break
+    case 1:
+      k=.88+.12*enter
+      y=height*.395
+      break
+    case 2:
+      k=1-.57*carry
+      x+=width*.16*carry
+      y+=height*(.155*carry-.03*lift-.033*tap)
+      break
+    case 3:
+      y=height*(.443-.083*(1-enter)-.07*leave+.009*Math.sin(10*p)-.016*tap)
+      x+=width*(.2*(leave+enter-1)+.019*Math.sin(10*p))
+      k=1-.41*carry
+      break
+    case 4:
+      k=1-.45*carry
+      y=height*(.466+.052*carry)-h*k/2
+      break
+    case 5:
+      k=1-.68*carry
+      x+=width*.45*(1-enter-leave)
+      y=height*(.466+.032*carry+.025*tap)-h*k/2
+      break
+  }
+  slide.style.transform='translate(-50%,-50%) translate('+(x-width/2)+'px,'+(y-slide.offsetTop)+'px) scale('+k+')'
+  const sweep=device===1?smooth((p-.085)/.26):device===4?smooth((p-.05)/.29):1
+  slide.style.clipPath=device===4?'inset('+(1-sweep)*100+'% 0 0)':''
+  if(device===1){
+    const edge=sweep*135-30
+    slide.style.maskImage=sweep===1?'':'radial-gradient(circle at 100% 0%,black '+edge+'%,transparent '+(edge+30)+'%)'
+  }
+}
 function moveFrame(index,p,move,shift){
   const [x,y,tilt,yaw,roll,z]=cameraMoves[index]
   const drift=Math.sin(p*Math.PI)*Math.sin(index*2.4)*1.35
@@ -791,6 +836,8 @@ function showPhoto(time){
     sleigh.style.opacity=0
     hitBoxes.length=0
     $('surprise').style.opacity=0
+    slide.style.clipPath=''
+    slide.style.maskImage=''
     slide.src=photos[index]
     slide.className=labScene()?'labFrame':index===12?'film':''
     slide.classList.toggle('warm',guestIndex()===1)
@@ -816,9 +863,10 @@ function showPhoto(time){
   photoLight=held?1:interval(age,0,period,.52)
   const move=held?0:smooth(1-age/.88)-smooth(1-(period-age)/.82)
   const shift=drag?.photo?drag.shift:0
-  moveFrame(index,progress,move,shift)
+  if(labScene())stagePhoto(guestIndex(),progress,shift)
+  else moveFrame(index,progress,move,shift)
   if(held&&Math.abs(shift)<12){
-    slide.style.transform='translate(-50%,-50%) scale(1.13)'
+    if(!labScene())slide.style.transform='translate(-50%,-50%) scale(1.13)'
     whisper(['想把这一刻，悄悄多留几秒。','有些人，光是想起来，就觉得暖和。','好看的风景，总会让人想起某个人。','比如此刻。'][index%4],.1)
   }
   caption.style.transform='translate(-50%,'+((1-light)*12)+'px)'
@@ -1399,35 +1447,33 @@ function winter(){
 }
 winter()
 window.addEventListener('resize',winter)
-let frames=[]
 function orbit(s,t,front,alpha){
+  const count=miniatures.length
+  if(!count||alpha<.01)return
   const phone=width<height
-  const count=phone?Math.min(3,frames.length):frames.length
-  if(phone)alpha*=1-interval(showAge(t),0,7.8,1)
-  if(alpha<.01)return
+  const rows=Math.ceil(count/6)
+  const radius=Math.min(width*.401,s*.65)
+  const dim=interval(showAge(t),0,7.8,1)
+  const scale=Math.min(1,Math.sqrt(6/count))
   ctx.save()
-  frames.forEach((photo,i)=>{
-    if(i>=count)return
-    const a=t*.36+i*circle/count,depth=Math.cos(a)
-    if(!photo.naturalWidth||(depth>0)!==front)return
-    const d=s*(.134+depth*.033)*(phone?.79:1),w=d*Math.min(1.36,photo.naturalWidth/photo.naturalHeight)
-    const h=Math.min(d*1.5,w*photo.naturalHeight/photo.naturalWidth)
-    const radius=Math.min(width*.408,s*.65)
+  miniatures.forEach((photo,i)=>{
+    const row=i%rows
+    const members=Math.ceil((count-row)/rows)
+    const a=t*(.39-row*.024)+Math.floor(i/rows)*circle/members+row*1.72
+    const depth=Math.cos(a)
+    if((depth>0)!==front)return
+    const level=rows===1?.47:.21+.57*row/(rows-1)
+    const d=s*(.142+depth*.034)*(phone?.84:1)*scale
     ctx.save()
-    ctx.globalAlpha=alpha*(.78+depth*.22)
-    const level=phone?.44+depth*.16:.58+depth*.19
-    ctx.translate(Math.sin(a)*radius,s*(level+Math.sin(a*2)*.12))
-    ctx.rotate(Math.sin(a)*.16)
+    ctx.globalAlpha=alpha*(.74+.25*depth)*(1-.72*dim)
+    ctx.translate(Math.sin(a)*radius,s*(level+depth*(rows===1?.14:.055)+Math.sin(2*a)*.04))
+    ctx.rotate(Math.sin(a)*.14)
     ctx.scale(.66+.34*Math.abs(depth),1)
-    ctx.fillStyle='#edc47b'
-    ctx.fillRect(-w/2-3,-h/2-3,w+6,h+6)
-    ctx.drawImage(photo,-w/2,-h/2,w,h)
+    ctx.drawImage(photo,-d/2,-d/2,d,d)
     ctx.restore()
   })
   ctx.restore()
 }
-
-
 const parcels=[
   [-.344,1.025,.166,'#ce263b','#ffda76'],[.33,1.03,.157,'#147c79','#f7d178'],
   [-.215,1.06,.119,'#e6ac48','#a31835'],[.214,1.074,.133,'#b61836','#ffe9a0'],
@@ -2822,12 +2868,99 @@ function guestIndex(){
 const labScene=()=>guestIndex()>=0
 const brush=robot.querySelector('canvas').getContext('2d')
 let currentGuest=-1
-// 分离灯臂和夹爪的活动部分，绕各自的轴心转动，底座保持不动。
+function metalLink(x,y,u,v,thickness){
+  brush.save()
+  brush.translate(x,y)
+  brush.rotate(Math.atan2(v-y,u-x))
+  const length=Math.hypot(u-x,v-y)
+  const gradient=brush.createLinearGradient(0,-thickness*.5,0,thickness*.5)
+  for(const [at,color] of [[0,'#344154'],[.18,'#f5fafb'],[.42,'#b2bfce'],[.79,'#607181'],[1,'#152030']])gradient.addColorStop(at,color)
+  brush.lineCap='round'
+  for(const [lineWidth,strokeStyle] of [[thickness+5,'#0a1422'],[thickness,gradient]]){
+    brush.strokeStyle=strokeStyle
+    brush.lineWidth=lineWidth
+    brush.beginPath()
+    brush.moveTo(0,0)
+    brush.lineTo(length,0)
+    brush.stroke()
+  }
+  brush.restore()
+}
+function bearing(x,y,r){
+  for(const [k,color] of [[1,'#101e2a'],[.87,'#d1dbe2'],[.72,'#374655'],[.47,'#0c2530'],[.27,'#aafffc']]){
+    brush.fillStyle=color
+    brush.beginPath()
+    brush.arc(x,y,k*r,0,circle)
+    brush.fill()
+  }
+}
+// 两段连杆定长，弹跳前折叠，落地后阻尼回弹。
+function drawLamp(p,response){
+  const crouch=interval(p,0,.16,.066)+.55*interval(p,.22,.34,.05)
+  const tilt=.42+.14*Math.sin(p*circle)+.23*response
+  const a=-.97+.32*crouch
+  const b=-2.65-.37*crouch+.06*Math.sin(p*circle)
+  const elbowX=286+192*Math.cos(a),elbowY=411+192*Math.sin(a)
+  const hx=elbowX+203*Math.cos(b),hy=elbowY+203*Math.sin(b)
+  brush.clearRect(0,0,512,512)
+  const shell=brush.createLinearGradient(0,-75,0,38)
+  shell.addColorStop(0,'#fffcdf')
+  shell.addColorStop(.22,'#fff1bf')
+  shell.addColorStop(.6,'#cf9561')
+  shell.addColorStop(1,'#694129')
+  brush.save()
+  brush.translate(286,441)
+  brush.fillStyle='#112733'
+  brush.beginPath();brush.ellipse(0,4,150,36,0,0,circle);brush.fill()
+  brush.fillStyle=shell
+  brush.beginPath();brush.ellipse(0,-5,146,34,0,0,circle);brush.fill()
+  brush.fillStyle='#154953'
+  brush.beginPath();brush.ellipse(0,-13,138,30,0,0,circle);brush.fill()
+  brush.restore()
+  for(const offset of [-14,14]){
+    metalLink(286+offset,411,elbowX+offset,elbowY,16)
+    metalLink(elbowX,elbowY+offset,hx,hy+offset,15)
+  }
+  bearing(286,411,31)
+  bearing(elbowX,elbowY,30)
+  bearing(hx,hy,25)
+  brush.save()
+  brush.translate(hx,hy)
+  brush.rotate(tilt)
+  brush.translate(-38,8)
+  const enamel=brush.createLinearGradient(-115,0,115,0)
+  for(const [v,color] of [[0,'#102632'],[.16,'#2a7778'],[.35,'#9cc9bf'],[.48,'#377a78'],[.84,'#12333c'],[1,'#42646b']])enamel.addColorStop(v,color)
+  brush.fillStyle=enamel
+  brush.beginPath()
+  brush.moveTo(-122,39)
+  brush.bezierCurveTo(-113,-106,113,-106,122,39)
+  brush.closePath();brush.fill()
+  brush.fillStyle=shell
+  brush.beginPath();brush.ellipse(0,39,122,36,0,0,circle);brush.fill()
+  brush.fillStyle='#fff7ce'
+  brush.shadowColor='#ffbb58'
+  brush.shadowBlur=32
+  brush.beginPath();brush.ellipse(0,40,111,27,0,0,circle);brush.fill()
+  brush.restore()
+  return [hx-38*Math.cos(tilt)-48*Math.sin(tilt),hy-38*Math.sin(tilt)+48*Math.cos(tilt)]
+}
+function liftingArms(handY){
+  for(const side of [-1,1]){
+    const elbow=256+side*203
+    const wrist=256+side*186
+    const bend=235+handY*.57
+    metalLink(256+side*116,224,elbow,bend,51)
+    metalLink(elbow,bend,wrist,handY+15,40)
+    bearing(elbow,bend,31)
+    bearing(wrist,handY+15,21)
+    metalLink(wrist-39,handY,wrist+39,handY,17)
+    for(let i=-1;i<=1;i++)metalLink(wrist+i*25,handY,wrist+i*25+side*4,handY-14,10)
+  }
+}
 const joints={
-  1:{x:435,y:212,mask:new Path2D('M0 0 H505 V246 H395 L0 186 Z')},
   2:{x:151,y:268,mask:new Path2D('M0 224 H153 A47 47 0 0 1 160 318 L139 490 H0 Z')}
 }
-function drawDevice(index,angle){
+function drawDevice(index,angle,lifting=false){
   brush.clearRect(0,0,512,512)
   const sx=index%3*512,sy=Math.floor(index/3)*512
   const draw=()=>brush.drawImage(companion,sx,sy,512,512,0,0,512,512)
@@ -2847,6 +2980,11 @@ function drawDevice(index,angle){
     brush.clip(mask)
     draw()
     brush.restore()
+  }else if(lifting){
+    brush.save()
+    brush.clip(new Path2D('M125 0 H390 V218 L333 299 L368 510 H130 L175 299 L125 218 Z'))
+    draw()
+    brush.restore()
   }else draw()
   if(index===0){
     // 胸甲只取标志左侧图形。
@@ -2860,7 +2998,7 @@ function drawDevice(index,angle){
     brush.globalCompositeOperation='source-over'
   }
 }
-badge.onload=()=>{if(currentGuest===0)drawDevice(0,0)}
+badge.onload=()=>{if(currentGuest===0)drawDevice(0,0,photoIndex>=0)}
 robot.onclick=()=>{
   if(currentGuest<0)return
   pingAt=secondsNow()
@@ -2893,22 +3031,10 @@ function platform(x,y,d,t,warm){
 }
 function deviceLight(index,x,y,d,t,response,angle){
   if(index===1){
-    const start=x-d*.18,top=y-d*(.23+angle*.53)
-    const end=width*.45+angle*width
-    const bottom=height*.59
-    const ray=ctx.createLinearGradient(start,top,end,bottom)
-    ray.addColorStop(0,'#fff4be')
-    ray.addColorStop(.48,'#ffb14855')
-    ray.addColorStop(1,'#ffc98100')
-    ctx.fillStyle=ray
-    ctx.beginPath()
-    ctx.moveTo(start-d*.21,top)
-    ctx.lineTo(start+d*.21,top)
-    ctx.lineTo(end+d*1.4,bottom)
-    ctx.lineTo(end-d*1.55,bottom)
-    ctx.fill()
-    glowAt(start,top,d*(.7+response),'#ffb83cbb')
-  }else if(index===2){
+    platform(x+d*.057,y+d*.377,d*.69,t,true)
+    return
+  }
+  if(index===2){
     const u=x+d*(-.4-.36*angle)-response*d*.55
     const v=y+d*(.395-.17*angle)-response*d*.84
     ctx.drawImage(amber,u-24,v-24,48,48)
@@ -2929,9 +3055,12 @@ function deviceLight(index,x,y,d,t,response,angle){
       ctx.stroke()
     }
   }else glowAt(x,y-d*.28,d*.77,'#368cfb65')
-  if(index!==3)platform(x,y+d*(index===0?.428:.452),d,t,index===1)
+  if(index!==3&&index!==2)platform(x,y+d*(index===0?.428:.452),d,t,index===1)
 }
-function flyBot(x,y,d,light,t,index=0){
+function wristAngle(t){
+  return .12*Math.sin(t*1.65)+interval(t-pingAt,0,1.7,.32)*.145
+}
+function flyBot(x,y,d,light,t,index=0,box=null){
   robot.hidden=!companion.naturalWidth||light<.02
   if(robot.hidden)return
   const changed=currentGuest!==index
@@ -2941,12 +3070,11 @@ function flyBot(x,y,d,light,t,index=0){
     pingAt=-30
   }
   const response=interval(t-pingAt,0,1.7,.32)
-  const angle=index===1?.064*Math.sin(t*1.8)-response*.062:.12*Math.sin(t*1.65)+response*.145
-  if(changed||joints[index])drawDevice(index,angle)
-  if(index===3){
-    x+=d*.045*Math.cos(t*2)
-    y+=d*.073*Math.sin(t*3)
-  }
+  const angle=wristAngle(t)
+  if(index===0){
+    drawDevice(0,0,!!box)
+    if(box)liftingArms(256+(box.bottom-y)*512/d)
+  }else if(index!==1&&(changed||joints[index]))drawDevice(index,angle)
   robot.style.width=d+'px'
   robot.style.opacity=light
   robot.style.transform='translate3d('+(x-d/2)+'px,'+(y-d/2)+'px,0)'
@@ -2954,53 +3082,86 @@ function flyBot(x,y,d,light,t,index=0){
   ctx.globalCompositeOperation='lighter'
   ctx.globalAlpha=light
   deviceLight(index,x,y,d,t,response,angle)
+  if(box)connectPhoto(index,box,x,y,d,photoProgress,response)
   ctx.restore()
+}
+function connectPhoto(index,box,x,y,d,p,response){
+  if(index===1){
+    const [u,v]=drawLamp(p,response)
+    const start=x+d*(u/512-.5),top=y+d*(v/512-.5)
+    const reach=smooth((p-.08)/.29)
+    const end=box.right-box.width*(.1+.46*reach+.14*Math.sin(p*circle))
+    const bottom=box.bottom
+    const ray=ctx.createLinearGradient(start,top,end,bottom)
+    ray.addColorStop(0,'#fff5cd')
+    ray.addColorStop(.5,'#ffbc6977')
+    ray.addColorStop(1,'#ffb85200')
+    ctx.fillStyle=ray
+    ctx.beginPath()
+    ctx.moveTo(start-d*.18,top-d*.07)
+    ctx.lineTo(start+d*.18,top+d*.07)
+    ctx.lineTo(end+box.width*.7,bottom)
+    ctx.lineTo(end-box.width*.7,bottom)
+    ctx.fill()
+    glowAt(start,top,d*(.6+response),'#ffb83cbb')
+  }
+  if(index===3){
+    for(const side of [-1,1]){
+      const anchor=x+side*Math.min(d*.37,box.width*.4)
+      const hook=x+side*box.width*.46
+      fineLine(anchor,y+d*.17,hook,box.top,'#c1faff',1.35)
+      ctx.drawImage(iceLight,hook-11,box.top-11,22,22)
+    }
+  }
+  if(index===4||index===5){
+    const base=y-d*.36
+    const span=Math.min(box.width*.44,d*.52)
+    for(const side of [-1,1]){
+      if(index===5){
+        fineLine(x+side*d*.26,base,x-side*span,box.bottom,'#6c8499',5)
+        fineLine(x+side*d*.26,base,x-side*span,box.bottom,'#e0f0ff',1.7)
+      }else fineLine(x,base,x+side*span,box.bottom,'#8efbff',1.3)
+      ctx.drawImage(iceLight,x+side*span-10,box.bottom-10,20,20)
+    }
+    fineLine(x-span,box.bottom+1,x+span,box.bottom+1,'#ceffff',3)
+  }
 }
 function hologram(t){
   const p=photoProgress
-  const phone=width<height
   const box=slide.getBoundingClientRect()
-  const floor=height*(phone?.622:.72),mid=width*.5
-  const radius=Math.min(width*.36,height*.45)
-  const intensity=photoLight
   const index=guestIndex()
-  const project=index===0||index===2
-  if(project){
-    ctx.save()
-    ctx.globalAlpha=intensity
-    const fan=ctx.createLinearGradient(0,box.top,0,floor)
-    fan.addColorStop(0,'#49e5ff00');fan.addColorStop(.8,'#49ddff24');fan.addColorStop(1,'#8decff7a')
-    ctx.fillStyle=fan
-    ctx.beginPath()
-    ctx.moveTo(box.left-16,box.top);ctx.lineTo(box.right+16,box.top)
-    ctx.lineTo(mid+radius*.54,floor);ctx.lineTo(mid-radius*.54,floor);ctx.fill()
-    for(let i=0;i<4;i++){
-      ctx.beginPath();ctx.ellipse(mid,floor,radius*(.51+.12*i),radius*(.056+.014*i),0,0,circle)
-      ctx.strokeStyle=i===2?'#aaffffda':'#6de5ff62'
-      ctx.lineWidth=1.4;ctx.stroke()
-    }
-    for(let i=0;i<96;i++){
-      const a=i*2.4+p*4,k=(seed(i)+p*1.4)%1
-      const x=mid+radius*(.53+.48*k)*Math.cos(a),y=floor-radius*k*1.32+Math.sin(a)*radius*.11
-      ctx.globalAlpha=intensity*(1-k)
-      ctx.drawImage(iceLight,x-5,y-5,10,10)
-    }
-    ctx.restore()
+  const center=(box.left+box.right)/2
+  let d=Math.min(width*.275,height*.173)
+  let x=center,y
+  if(index===0){
+    d=Math.min(width*.34,height*.167,box.width*1.24)
+    y=Math.min(height*.55,box.bottom+.40*d)
+  }else if(index===1){
+    d=Math.min(width*.29,height*.201)
+    const jump=fade((p-.077)/.16)
+    x=Math.min(width-d*.52,box.right+d*.29)+d*.44*(1-smooth(jump))
+    y=Math.max(height*.197,box.top+d*.04)-d*.31*4*jump*(1-jump)
+  }else if(index===2){
+    d=Math.min(d,(width-box.right)*1.04)
+    const a=wristAngle(t)
+    x=box.right+d*(.399+.34*Math.sin(a))
+    y=box.bottom-d*(.395-.17*Math.sin(a))
+  }else if(index===3){
+    d=Math.min(d,(box.top-height*.078)*1.25)
+    y=box.top-d*.56
+  }else{
+    d=Math.min(d,height*.149)
+    y=height*.552
   }
   const triggered=currentGuest===index&&t-pingAt<1.18
-  const scanning=triggered?smooth((t-pingAt)/1.18):project?smooth((p-.06)/.42):0
+  const scanning=triggered?smooth((t-pingAt)/1.18):index===4?1-smooth((p-.05)/.29):0
   scan.hidden=scanning<=0||scanning>=1
   if(!scan.hidden){
     scan.style.width=box.width+'px'
     scan.style.transform='translate('+box.left+'px,'+(box.top+box.height*scanning)+'px)'
     scan.style.opacity=Math.sin(scanning*Math.PI)*.85
   }
-  const d=Math.min(width*.258,height*.208)
-  const side=index===3||index===0?-1:1
-  const inset=phone?width*.351:Math.min(width*.5-d*.61,box.width*.5+d*.84)
-  const x=mid+side*inset
-  const y=phone?height*([1,3].includes(index)?.207:.55):height*.4
-  flyBot(x,y,d,intensity,t,index)
+  flyBot(x,y,Math.max(1,d),photoLight,t,index,box)
 }
 function robotArrival(t){
   if(!photos.length||!playing){robot.hidden=true;return}
