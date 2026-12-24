@@ -215,7 +215,7 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
 </svg>
 <section id="letter"><span id="dedication"></span><div class="glint">✦</div><article></article><address></address></section>
 <div id="surprise" role="status"></div><footer><span id="hint" role="status"></span><button hidden id="music">♫ 开启音乐</button>
-<nav id="controls"><button id="burst">✧ 绽放</button><button id="tone">换色</button><button id="replay" hidden>重播</button><button class="gold" id="edit" hidden>制作贺卡 ↗</button></nav></footer>
+<nav id="controls"><button id="moreTools" aria-label="更多特效">•••</button><button id="burst">✧ 绽放</button><button id="tone">换色</button><button id="replay" hidden>重播</button><button class="gold" id="edit" hidden>制作贺卡 ↗</button></nav></footer>
 <audio id="song" autoplay loop preload="auto" playsinline webkit-playsinline></audio>
 <style>
 #winterTools,#treasure,#townActions,#extraNote,#townWords{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;text-shadow:0 2px 8px #000}
@@ -236,12 +236,64 @@ body.inTown footer,body.inTown #farewell,body.inTown #seekbar,body.inTown #surpr
 @media(max-width:699px){#winterTools{top:21%;left:2%;right:auto;flex-direction:column}#winterTools button{font-size:11px;padding:6px 8px}#treasure{top:61%;font-size:12px}#townWords{font-size:clamp(15px,4.4vw,20px)}}
 @media(max-height:540px){#townWords{font-size:14px;line-height:1.6;top:5%}#townActions{bottom:2%}#treasure{top:64%}}
 </style>
-<div id="winterTools" hidden><button id="snowButton">❄ 大雪</button><button id="motionButton" hidden aria-pressed="false">摇一摇</button></div>
+<div id="winterTools" hidden><button id="lightShow">✦ 灯光秀</button><button id="snowButton">❄ 大雪</button><button id="motionButton" hidden aria-pressed="false">摇一摇</button></div>
 <div id="extraNote" hidden></div>
 <button id="treasure" hidden>✦ 还有一份小小的惊喜，等你发现</button>
 <div id="townWords" hidden></div>
 <div id="townActions" hidden><button id="posterButton">保存纪念海报</button><button id="again">重新看一遍</button></div>
 <dialog id="posterBox"><img id="souvenir" alt="圣诞纪念海报"><a id="downloadPoster" download="星夜圣诞.png">下载图片</a><button id="dismissPoster">关闭</button><p>手机也可以长按图片保存</p></dialog>
+
+<style>
+#robot{position:absolute;left:0;top:0;aspect-ratio:1;padding:0;background:transparent;border:0;transform-origin:center;filter:drop-shadow(0 8px 10px #01061a77)}
+#robot img{width:100%;display:block;pointer-events:none}
+#robot::after{content:"";position:absolute;left:55%;top:64%;width:12%;height:12%;background:radial-gradient(#ffffc0,#ff952248 48%,transparent 72%);box-shadow:0 0 14px #ff9c46;border-radius:50%;animation:beckon 1s ease-in-out alternate infinite}
+#slide.labFrame{max-width:48vw;max-height:46vh;border:1px solid #9efbff;border-radius:5px;box-shadow:0 0 12px #6ceeff99,0 0 45px #3eaaff3b,0 20px 60px #0009}
+#scanner{position:absolute;left:0;top:0;height:2px;pointer-events:none;background:linear-gradient(90deg,#42d6ff00,#bcffff 18%,white,#baffff 82%,#42d6ff00);box-shadow:0 0 12px #30cfff,0 -6px 21px #41d5ff}
+#moreTools{display:none}
+#lightShow{color:#ffedba}
+@media(max-aspect-ratio:6/5),(max-width:699px){
+  header{top:max(4.5%,env(safe-area-inset-top));padding:0 15px}
+  header small{font-size:9px;letter-spacing:4px}
+  header h1{font-size:min(9.1vw,5.1vh);margin:1.05vh auto 1.2vh;font-weight:500;letter-spacing:-.025em}
+  header p{font-size:clamp(12px,3.12vw,16px);letter-spacing:.11em;max-width:96%;line-height:1.62}
+  footer{left:50%;transform:translateX(-50%);width:100%;bottom:max(3.2%,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:7px;align-items:center}
+  footer #music{position:static;font-size:12px;margin:0;padding:10px 12px;line-height:1.3}
+  #hint:not(:empty){position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);font-size:11px;line-height:1.6;letter-spacing:.08em;white-space:nowrap;background:none;text-shadow:0 1px 5px #010518,0 0 9px #040916;color:#fff7e0}
+  #winterTools{position:relative;inset:auto;display:flex;flex-direction:row;pointer-events:auto;gap:0;background:#051127ad;border:1px solid #ffdfae59;border-radius:24px}
+  #winterTools button{background:transparent;border:none;font-size:12px;line-height:1.3;letter-spacing:0;padding:10px 12px;backdrop-filter:none}
+  #moreTools{display:inline-block;font-size:12px;padding:10px}
+  #controls{padding:0}
+  body.treeView #controls:not(.expanded) :is(#burst,#tone){display:none}
+  body.treeView #controls.expanded #moreTools{display:none}
+  body.treeView #winterTools.folded{display:none}
+  #controls.expanded #motionButton{display:inline-block}
+  body.treeView #music{max-width:31vw;white-space:nowrap;overflow:hidden}
+  body:not(.treeView) #moreTools{display:none}
+  #extraNote{top:7%;background:#061226ce;border-radius:20px;font-size:14px;z-index:2;line-height:1.5}
+  body.treeView #extraNote{top:18.5%}
+  #surprise{top:72%;font-size:13px}
+  #caption{max-width:89%}
+}
+@media(max-height:670px) and (orientation:portrait){
+  header{top:2.7%}header h1{margin:.7vh auto}
+  footer{bottom:2%}
+  footer #hint:not(:empty){bottom:calc(100% + 1px)}
+}
+@media(max-aspect-ratio:6/5),(max-width:699px){
+  #controls:not(.expanded) #motionButton,body:not(.treeView) #motionButton{display:none}
+  body.treeView #controls:not(.expanded) #replay{display:none}
+  body.treeView #controls[hidden]{display:flex!important}
+  #controls button{font-size:12px;padding:10px}
+  #slide.labFrame{max-height:37dvh;max-width:65vw}
+  body.projecting #extraNote{top:77%}
+  body.projecting #caption{top:67%}
+}
+@media(max-width:350px){
+  footer #music,#winterTools button,#controls button{padding:9px 8px}
+}
+</style>
+<button id="robot" hidden aria-label="点亮机器人胸前的心"><img src="./companion.webp" alt="" draggable="false"></button>
+<div id="scanner" hidden></div>
 
 <!-- editor -->
 <script>
@@ -301,6 +353,8 @@ function playCard(card){
   wishTime=Infinity
   firstStar.hidden=true
   exitTown()
+  showAt=pingAt=-30
+  beamShift=0
   burstAt=deerAt=trainAt=heartAt=snowAt=-20
   noteUntil=0
   constellation=nameStars(card.to)
@@ -982,7 +1036,8 @@ function photoScene(){
   ctx.scale(1+2*Math.abs(shift)/viewW,1)
   scenes[photoIndex](photoProgress)
   ctx.restore()
-  albumEffects()
+  if([0,9,17].includes(photoIndex))labBackdrop()
+  else albumEffects()
   const shade=ctx.createLinearGradient(0,0,0,height)
   shade.addColorStop(0,'#020610c7')
   shade.addColorStop(.21,'#0410240e')
@@ -1023,7 +1078,8 @@ function showPhoto(time){
     hitBoxes.length=0
     $('surprise').style.opacity=0
     slide.src=photos[index]
-    slide.className=[3,9,11,19].includes(index)?'print':index===12?'film':''
+    slide.className=labScene()?'labFrame':[3,9,11,19].includes(index)?'print':index===12?'film':''
+
     prepareCaption(index)
     album.hidden=false
     $('previousPhoto').disabled=index===0
@@ -1034,7 +1090,7 @@ function showPhoto(time){
   const age=time-photoTimes[index],progress=age/period
   const light=interval(age,.18,period-.05,.55)
   const held=drag?.photo && performance.now()/1000-drag.at>.22
-  const tip=held?'松开继续':index>0?'':(photos.length>1?'左右滑动 · ':'')+'按住暂停 · 轻点摘星'
+  const tip=secondsNow()<noteUntil?'':held?'松开继续':labScene()?'轻点机器人，收一条秘密指令':index>0?'':(photos.length>1?'左右滑动 · ':'')+'按住暂停 · 轻点摘星'
   if($('photoTip').textContent!==tip)$('photoTip').textContent=tip
   $('photoBar').style.transform='scaleX('+progress+')'
   slide.style.opacity=held?1:interval(age,0,period,.62)
@@ -1089,7 +1145,8 @@ function timeline(t){
   let line='',opacity=0
   const lines=[
     [36,44,'其实冬天也没有那么冷。'],
-    [44,53,'有些人，光是想起来，就觉得暖和。'],
+    [44,49,'有些人，光是想起来，就觉得暖和。'],
+    ...(photos.length?[[49,56.9,'平时教机器人做很多事，今晚只托它把这些瞬间送给你。']]:[]),
     [lastPhoto,lastPhoto+11,'好看的风景，总会让人想起某个人。比如此刻。'],
     [lastPhoto+13,letterAt-1,'不是每一场雪都能赶上，所以，偷偷为你留了一场。'],
     [letterEnd+1,letterEnd+12,'把今晚的雪，收进一颗水晶球。']
@@ -1283,8 +1340,8 @@ function resize(){
   width=innerWidth
   height=innerHeight
   const wide=width>=700 && width/height>=1.2
-  size=wide?height*.81:Math.min(width*1.23,height*.602)
-  topY=wide?height*.061:height*.515-size*.5
+  size=wide?height*.81:Math.min(width*.98,height*.465)
+  topY=wide?height*.061:height*.501-size*.5
   const ratio=Math.min(devicePixelRatio||1,width<650?1.5:2)
   canvas.width=width*ratio
   canvas.height=height*ratio
@@ -1325,9 +1382,9 @@ function moonlight(t,alpha){
   moonTarget=null
   if(alpha<.005)return
   const portrait=width<height
-  const r=Math.min(width,height)*(portrait?.103:.101)
-  const x=width*(portrait?.817:.791)+r*.075*Math.sin(t*.08)
-  const y=height*(portrait?.256:.285)+r*.13*Math.cos(t*.06)
+  const r=Math.min(width,height)*(portrait?.079:.101)
+  const x=width*(portrait?.812:.791)+r*.075*Math.sin(t*.08)
+  const y=height*(portrait?.269:.285)+r*.13*Math.cos(t*.06)
   ctx.save()
   ctx.translate(x,y)
   if(alpha>.6)moonTarget={x,y,d:r*1.25}
@@ -1530,6 +1587,7 @@ canvas.onpointermove=e=>{
   if(drag.photo)drag.shift=(e.clientX-drag.x)*.55
   else{
     angle=drag.angle+(e.clientX-drag.x)*.01
+    beamShift=(e.clientX/width-.5)*Math.PI
     traceStars(e.clientX,e.clientY)
   }
 }
@@ -1630,16 +1688,22 @@ winter()
 window.addEventListener('resize',winter)
 let frames=[]
 function orbit(s,t,front,alpha){
+  const phone=width<height
+  const count=phone?Math.min(3,frames.length):frames.length
+  if(phone)alpha*=1-interval(showAge(t),0,7.8,1)
+  if(alpha<.01)return
   ctx.save()
   frames.forEach((photo,i)=>{
-    const a=t*.36+i*circle/frames.length,depth=Math.cos(a)
+    if(i>=count)return
+    const a=t*.36+i*circle/count,depth=Math.cos(a)
     if(!photo.naturalWidth||(depth>0)!==front)return
-    const d=s*(.134+depth*.033),w=d*Math.min(1.36,photo.naturalWidth/photo.naturalHeight)
+    const d=s*(.134+depth*.033)*(phone?.79:1),w=d*Math.min(1.36,photo.naturalWidth/photo.naturalHeight)
     const h=Math.min(d*1.5,w*photo.naturalHeight/photo.naturalWidth)
     const radius=Math.min(width*.408,s*.65)
     ctx.save()
     ctx.globalAlpha=alpha*(.78+depth*.22)
-    ctx.translate(Math.sin(a)*radius,s*(.58+depth*.19+Math.sin(a*2)*.12))
+    const level=phone?.44+depth*.16:.58+depth*.19
+    ctx.translate(Math.sin(a)*radius,s*(level+Math.sin(a*2)*.12))
     ctx.rotate(Math.sin(a)*.16)
     ctx.scale(.66+.34*Math.abs(depth),1)
     ctx.fillStyle='#edc47b'
@@ -1821,8 +1885,8 @@ function hangOrnaments(s,t,alpha){
 function snowFriend(t,alpha){
   snowmanTarget=null
   if(alpha<.02)return
-  const r=Math.min(size*.083,width*.076)
-  const x=width/2-Math.min(size*.515,width*.394),y=topY+size*.959
+  const r=Math.min(size*.081,width*.066)
+  const x=width/2-Math.min(size*.515,width*.407),y=topY+size*.915
   if(alpha>.65)snowmanTarget={x,y:y-r,d:1.65*r}
   const age=t-waveAt,wave=interval(age,0,3.6,.4)
   ctx.save()
@@ -2293,7 +2357,7 @@ function touchScene(x,y){
     return
   }
   if(near(starTarget)){
-    starAt=performance.now()/1000
+    startShow()
     sparkle(starTarget.x,starTarget.y)
     fire(x,y,starAt)
     return
@@ -2548,7 +2612,7 @@ function townGesture(x,y){
   }
   if(winterTools.hidden)return false
   if(Math.abs(x-width/2)<size*.33&&Math.abs(y-height*.48)<size*.4){
-    if(t-previousTap<.38){burstAt=t;previousTap=-20;return true}
+    if(t-previousTap<.38){startShow();burstAt=t;previousTap=-20;return true}
     previousTap=t
   }
   if(deerTarget&&Math.hypot(x-deerTarget.x,y-deerTarget.y)<deerTarget.r){
@@ -2668,7 +2732,7 @@ function landscape(t){
   }
   const ratio=image.naturalWidth/image.naturalHeight
   const target=vertical?.774:.68
-  const ground=Math.min(.82,topY/height+size/height*.765)
+  const ground=Math.min(.82,topY/height+size/height*(vertical?.665:.765))
   const w=Math.max(width,height*ratio*(vertical?.73:.99))
   const h=w/ratio
   const y=height*ground-h*target
@@ -2730,9 +2794,9 @@ function fawn(t,alpha){
   const idlePose=poses.naturalWidth&&Math.sin(t*.78)>.88?'graze':'idle'
   let pose=idlePose
   if(age<6.8&&poses.naturalWidth)pose=stride?(Math.sin(age*12)>.38?'jump':'step'):'rose'
-  const w=Math.min(size*.165,width*.173)*(1+1.06*run)
+  const w=Math.min(size*.165,width*.148)*(1+1.06*run)
   const x=width/2+Math.min(size*.542,width*.393)-w*.77*run+w*.035*Math.sin(t*1.8)
-  const y=topY+size*(1.006+.056*run)
+  const y=topY+size*((width<height?.955:1.006)+.056*run)
   if(alpha>.5)deerTarget={x,y:y-w*.57,r:w*.636}
   ctx.save();ctx.globalAlpha=alpha
   snowShadow(x,y,w)
@@ -2771,9 +2835,9 @@ function ribbonBaubles(s,t,alpha){
 }
 function train(t,front,alpha){
   const trackW=Math.min(width*.44,size*.46),trackH=size*.078
-  const baseline=topY+size*.982
+  const baseline=topY+size*(width<height?1.055:.982)
   const speed=interval(t-trainAt,0,4,.45)
-  const d=Math.min(width*.139,size*.125)
+  const d=Math.min(width*.114,size*.125)
   if(!front)trainTargets=[]
   if(alpha<.04||!toys.naturalWidth)return
   ctx.save();ctx.globalAlpha=alpha
@@ -2861,7 +2925,7 @@ function corridor(p){
 }
 function albumEffects(){
   const p=photoProgress
-  if([0,5,9,12,17].includes(photoIndex))corridor(p)
+  if([2,6,11,14,18].includes(photoIndex))corridor(p)
   if([4,10,13].includes(photoIndex)&&slide.naturalWidth){
     const w=slide.offsetWidth,h=slide.offsetHeight
     const y=slide.offsetTop+h*.5
@@ -2936,10 +3000,10 @@ function seasonalSky(t,alpha){
 function attractions(t,alpha){
   if(alpha<.02)return
   const wide=width>size*1.35
-  const y=topY+size*(wide?.876:.807)
+  const y=topY+size*(wide?.876:.704)
   const x=wide?width*.15:width*.116
   ctx.save();ctx.globalAlpha=alpha
-  const ride=Math.min(size*.255,width*.211)
+  const ride=Math.min(size*.255,width*.169)
   ellipse(x,y,ride*.64,ride*.092,'#29345262')
   carousel(x,y,ride,t)
 
@@ -3043,11 +3107,255 @@ $('posterButton').onclick=()=>{
   $('posterBox').showModal()
 }
 
+const companion=$('robot').querySelector('img'),lab=loadArt('observatory')
+const robot=$('robot'),scan=$('scanner'),showButton=$('lightShow')
+const iceLight=glow('#49efff'),violetLight=glow('#cc85ff')
+let showAt=-30,pingAt=-30,beamShift=0
+const labSlots=[0,5,9,12,17,19]
+const labScene=()=>photoIndex>=0&&labSlots.includes(photoIndex)
+function startShow(){
+  showAt=secondsNow()
+  starAt=showAt
+  meteorAt=showAt+1
+  fire(width*.18,height*.33,showAt)
+  fire(width*.82,height*.37,showAt)
+}
+showButton.onclick=startShow
+robot.onclick=()=>{
+  pingAt=secondsNow()
+  const box=robot.getBoundingClientRect()
+  sparkle(box.left+box.width*.61,box.top+box.height*.68)
+  whisper(['我教它认得星星，也教它记得你。','这条指令很简单，让你笑一下。','它跑过整个冬天，来给你送一束光。'][Math.floor(pingAt)%3],2.5)
+}
+function flyBot(x,y,d,light,t){
+  robot.hidden=!companion.naturalWidth||light<.02
+  if(robot.hidden)return
+  const response=interval(t-pingAt,0,2,.35)
+  const bob=4*Math.sin(t*2.5)+d*.07*response
+  robot.style.width=d+'px'
+  robot.style.opacity=light
+  robot.style.transform='translate3d('+(x-d/2)+'px,'+(y-d/2-bob)+'px,0) rotate('+(3*Math.sin(t*1.8)-response*13)+'deg)'
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  ctx.globalAlpha=light
+  const jet=d*(.48+.05*Math.sin(t*29))
+  ctx.drawImage(iceLight,x-jet*.45,y+d*.5-jet*.68-bob,jet,jet*1.9)
+  ctx.restore()
+}
+function armJoint(x,y,r){
+  disc(x,y,r,'#07121f')
+  disc(x,y,r*.87,'#bdc9d7')
+  disc(x,y,r*.7,'#435264')
+  disc(x,y,r*.54,'#071727')
+  disc(x,y,r*.34,'#76edff')
+  ctx.drawImage(iceLight,x-r*1.38,y-r*1.38,r*2.76,r*2.76)
+}
+function linkage(x,y,endX,endY,w){
+  ctx.save()
+  ctx.translate(x,y);ctx.rotate(Math.atan2(endY-y,endX-x))
+  const length=Math.hypot(endX-x,endY-y)
+  const metal=ctx.createLinearGradient(0,-w/2,0,w/2)
+  for(const [v,c] of [[0,'#406285'],[.19,'#ffffff'],[.49,'#aac3d4'],[.72,'#425267'],[1,'#0a1b2e']])metal.addColorStop(v,c)
+  ctx.lineCap='round'
+  fineLine(0,0,length,0,'#081221',w+3)
+  fineLine(0,0,length,0,metal,w)
+  fineLine(length*.21,0,length*.8,0,'#132337',w*.34)
+  fineLine(length*.3,0,length*.7,0,'#69ecff',w*.095)
+  ctx.restore()
+}
+// 双连杆逆运动学。夹爪追随相框，伸缩连杆，肘部朝外。
+function gripper(side,x,y,p){
+  const phone=width<height
+  const w=Math.min(width,height)
+  const baseX=width*.5+side*(phone?width*.414:Math.min(width*.434,height*.819))
+  const baseY=height*(phone?.615:.714)
+  const d=w*(phone?.036:.035)
+  const dx=x-baseX,dy=y-baseY
+  const dist=Math.max(1,Math.hypot(dx,dy))
+  const length=Math.max(w*.175,dist*.505)
+  const reach=Math.sqrt(length*length-dist*dist/4)
+  const jointX=Math.max(d,Math.min(width-d,(baseX+x)/2-side*dy/dist*reach))
+  const jointY=(baseY+y)/2+side*dx/dist*reach
+  ellipse(baseX,baseY,d*1.68,d*.6,'#253549')
+  ellipse(baseX,baseY,d*1.59,d*.32,'#6ddff9')
+  linkage(baseX,baseY,jointX,jointY,d*1.26)
+  linkage(jointX,jointY,x,y,d*.9)
+  armJoint(baseX,baseY,d*.83);armJoint(jointX,jointY,d*.87);armJoint(x,y,d*.55)
+  const gap=d*(.64-.38*interval(p,0,1,.21))
+  for(const k of [-1,1]){
+    fineLine(x,y,x-side*d*.74,y+k*gap,'#f6c58c',d*.2)
+    fineLine(x-side*d*.74,y+k*gap,x-side*d*1.32,y+k*gap,'#d0e7fc',d*.19)
+  }
+}
+function hologram(t){
+  const p=photoProgress
+  const phone=width<height
+  const box=slide.getBoundingClientRect()
+  const floor=height*(phone?.622:.72),mid=width*.5
+  const radius=Math.min(width*.36,height*.45)
+  const intensity=photoLight
+  ctx.save()
+  ctx.globalAlpha=intensity
+  const fan=ctx.createLinearGradient(0,box.top,0,floor)
+  fan.addColorStop(0,'#49e5ff00');fan.addColorStop(.8,'#49ddff24');fan.addColorStop(1,'#8decff7a')
+  ctx.fillStyle=fan
+  ctx.beginPath()
+  ctx.moveTo(box.left-16,box.top);ctx.lineTo(box.right+16,box.top)
+  ctx.lineTo(mid+radius*.54,floor);ctx.lineTo(mid-radius*.54,floor);ctx.fill()
+  for(let i=0;i<4;i++){
+    ctx.beginPath();ctx.ellipse(mid,floor,radius*(.51+.12*i),radius*(.056+.014*i),0,0,circle)
+    ctx.strokeStyle=i===2?'#aaffffda':'#6de5ff62'
+    ctx.lineWidth=1.4;ctx.stroke()
+  }
+  for(let i=0;i<96;i++){
+    const a=i*2.4+p*4,k=(seed(i)+p*1.4)%1
+    const x=mid+radius*(.53+.48*k)*Math.cos(a),y=floor-radius*k*1.32+Math.sin(a)*radius*.11
+    ctx.globalAlpha=intensity*(1-k)
+    ctx.drawImage(iceLight,x-5,y-5,10,10)
+  }
+  ctx.globalAlpha=intensity
+  const retract=1-interval(p,.02,.98,.18)
+  for(const side of [-1,1]){
+    const x=side<0?box.left:box.right
+    const gripX=Math.max(14,Math.min(width-14,x+side*Math.min(width,height)*.044))
+    const gripY=Math.min(floor-8,box.bottom-box.height*.14)
+    gripper(side,gripX,gripY+(floor-gripY)*retract,p)
+  }
+  ctx.restore()
+  const scanning=smooth((p-.06)/.42)
+  scan.hidden=scanning<=0||scanning>=1
+  if(!scan.hidden){
+    scan.style.width=box.width+'px'
+    scan.style.transform='translate('+box.left+'px,'+(box.top+box.height*scanning)+'px)'
+    scan.style.opacity=Math.sin(scanning*Math.PI)*.85
+  }
+  const d=Math.min(width*.21,height*.17)
+  const x=phone?width*(photoIndex%2?.136:.864):Math.min(width-d*.59,box.right+d*.97)
+  const y=phone?height*.205:height*.355
+  flyBot(x,y,d*(phone?.84:1),intensity,t)
+}
+function labBackdrop(){
+  if(!lab.naturalWidth)return
+  const h=height*(width<height?.91:1)
+  const w=Math.max(width,h*1.15)
+  const y=height*(width<height?-.025:0)
+  ctx.save()
+  ctx.globalAlpha=photoIndex===0?1:photoIndex===9?.63:.45
+  ctx.drawImage(lab,(width-w)/2,y,w,h)
+  ctx.restore()
+  const g=ctx.createLinearGradient(0,h*.61,0,h+y)
+  g.addColorStop(0,'#010d1c00');g.addColorStop(1,'#040710')
+  ctx.fillStyle=g;ctx.fillRect(0,h*.61,width,height)
+}
+function robotArrival(t){
+  if(!photos.length||!playing){robot.hidden=true;return}
+  const after=clockTime-photoTimes[photos.length]
+  const inAlbum=after>=0&&after<10.8
+  const age=inAlbum?after:clockTime-48.3
+  const k=interval(age,0,inAlbum?10.8:8.55,1.15)
+  if(!k){robot.hidden=true;return}
+  const r=Math.min(width*.39,height*.31)
+  const d=Math.min(width*.29,height*.205)*(inAlbum?.63:1)
+  const x=inAlbum?width*.5:width*.5+Math.cos(age*.9)*r*.28
+  const y=height*(inAlbum?.40:.44)+height*.04*Math.cos(age*1.1)
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  for(let i=0;i<5;i++){
+    const a=age*.78+i*circle/5
+    const [u,v]=heartPoint(a)
+    const endX=inAlbum?width*.5+u*r:x+r*.94*Math.cos(a)
+    const endY=inAlbum?height*.401+v*r:y+r*.52*Math.sin(a)
+    ctx.globalAlpha=k*.27
+    fineLine(x,y,endX,endY,'#70ddff')
+    for(let j=0;j<7;j++){
+      const p=(age*.76+j*.014)%1
+      ctx.globalAlpha=k*(1-j/7)
+      ctx.drawImage(iceLight,x+(endX-x)*p-8,y+(endY-y)*p-8,16,16)
+    }
+  }
+  ctx.restore()
+  flyBot(x,y,d,k,t)
+}
+function showAge(t){
+  const manual=t-showAt
+  return manual<7.8?manual:(playing?clockTime-28.2:-1)
+}
+function lightShow(t,s,tip){
+  const age=showAge(t)
+  if(age<0||age>=7.8||opening>.1||globe>.1)return
+  const light=interval(age,0,7.8,1.1)
+  const r=Math.min(width*.445,s*.62)
+  const mid=width/2
+  const base=tip+s*.985
+  const palette=[amber,iceLight,violetLight,rose]
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  // 在圆锥表面绕行的三束光，随手指横移改变相位。
+  for(let j=0;j<3;j++){
+    for(let i=0;i<108;i++){
+      const k=i/108
+      const v=(age*.29-k*.33+j/3+1)%1
+      const a=v*circle*2.4+age*1.9+j*circle/3+beamShift
+      const z=Math.cos(a)
+      const x=mid+r*(1-v)*Math.sin(a)
+      const y=base-s*v+(1-v)*z*s*.094
+      const d=(i===0?32:9)*(1+.32*z)*(1-k*.6)
+      ctx.globalAlpha=light*(1-k)*(z<0?.26:.97)
+      ctx.drawImage(palette[j],x-d,y-d,2*d,2*d)
+    }
+  }
+  const bloom=smooth((age-3.65)/2.18)
+  const finaleLight=interval(age,3.65,7.8,.93)
+  for(let i=0;i<440&&finaleLight>0;i++){
+    const a=i/440*circle
+    const [hx,hy]=heartPoint(a)
+    const v=seed(i)*.96+.04
+    const phase=a*12+t*3
+    const x=mid+r*((1-bloom)*Math.sin(phase)*v+bloom*hx*(.96+.08*seed(i)))
+    const y=tip+s*((1-bloom)*v+bloom*(.42+hy*.425))
+    const d=3+9*seed(i+146)
+    ctx.globalAlpha=finaleLight*(.54+.46*Math.sin(i+t*5))
+    ctx.drawImage(i%4?rose:amber,x-d,y-d,d*2,d*2)
+  }
+  const pulse=interval(age,5.45,7.65,.54)
+  if(pulse>0){
+    for(let j=0;j<72;j++){
+      const a=j*circle/72
+      const length=r*(.46+seed(j))*(age-5.45)
+      const x=length*Math.cos(a),y=length*Math.sin(a)
+      ctx.globalAlpha=pulse*.55
+      fineLine(mid+x*.79,tip+s*.42+y*.79,mid+x,tip+s*.42+y,'#ffdd99')
+      ctx.drawImage(amber,mid+x-9,tip+s*.42+y-9,18,18)
+    }
+  }
+  ctx.restore()
+}
+
+const mobileLayout=matchMedia('(max-aspect-ratio:6/5),(max-width:699px)')
+function arrangeTools(){
+  winterTools.classList.remove('folded')
+  $('controls').classList.remove('expanded')
+  if(mobileLayout.matches){
+    $('controls').before(winterTools)
+    $('controls').append(motionButton)
+  }else{
+    document.body.append(winterTools)
+    winterTools.append(motionButton)
+  }
+}
+arrangeTools()
+mobileLayout.addEventListener('change',arrangeTools)
+$('moreTools').onclick=()=>{
+  $('controls').classList.add('expanded')
+  winterTools.classList.add('folded')
+  setTimeout(arrangeTools,5500)
+}
 let previous=0
 function draw(ms){
   const t=ms/1000,dt=Math.min(.05,t-previous)
   previous=t
   if(townStart!==null){
+    robot.hidden=scan.hidden=true
     visitTown(t)
     requestAnimationFrame(draw)
     return
@@ -3055,6 +3363,8 @@ function draw(ms){
   if(playing)timeline(t)
   treasure.hidden=!playing||closing<19||closing>38.7
   winterTools.hidden=playing&&!(clockTime>13&&clockTime<35.5)
+  document.body.classList.toggle('treeView',!winterTools.hidden)
+  document.body.classList.toggle('projecting',labScene())
   $('extraNote').hidden=t>noteUntil
   if(nextTheme && t>=nextTheme&&globe<.01)cycleColors(t)
   if(globe>.01&&theme!==0)cycleColors(t,0)
@@ -3068,6 +3378,8 @@ function draw(ms){
   ctx.fillRect(0,0,width,height)
   if(photoIndex>=0){
     photoScene()
+    if(labScene())hologram(t)
+    else robot.hidden=scan.hidden=true
     requestAnimationFrame(draw)
     return
   }
@@ -3121,6 +3433,9 @@ function draw(ms){
   snowFriend(t,scene)
   fawn(t,scene)
   if(playing)memoryHeart(clockTime-photoTimes[photos.length])
+  if(!scan.hidden)scan.hidden=true
+  robotArrival(t)
+  lightShow(t,s,centerY-s/2)
   starlitPath(t)
   loveFireworks(s,t)
   guideStar(t,s,centerY-s/2,radius)
