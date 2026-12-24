@@ -250,6 +250,17 @@ body.inTown footer,body.inTown #farewell,body.inTown #seekbar,body.inTown #surpr
 <dialog id="posterBox"><img id="souvenir" alt="圣诞纪念海报"><a id="downloadPoster" download="星夜圣诞.png">下载图片</a><button id="dismissPoster">关闭</button><p>手机也可以长按图片保存</p></dialog>
 
 <style>
+#extraNote .brand{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  width:max-content;margin:0 auto 6px;padding:3px 9px;
+  border-radius:6px;background:linear-gradient(#fff,#d8e1ea);color:#061e52;
+  text-shadow:none;font:700 13px/1.2 "PingFang SC","Microsoft YaHei",sans-serif
+}
+#extraNote .brand img{width:32px;height:auto}
+@media(max-height:640px){
+  body.projecting #extraNote{top:76%;font-size:13px;padding:6px 10px}
+  #extraNote .brand{margin-bottom:3px}
+}
 #robot{position:absolute;left:0;top:0;aspect-ratio:1;padding:0;background:transparent;border:0;cursor:pointer;filter:drop-shadow(0 8px 10px #01061a77)}
 #robot canvas{width:100%;height:100%;display:block;pointer-events:none}
 #robot:focus-visible{outline:1px solid #ffedba;border-radius:50%}
@@ -2846,7 +2857,7 @@ function startShow(){
   fire(width*.82,height*.37,showAt)
 }
 showButton.onclick=startShow
-const companion=loadArt('friends')
+const companion=loadArt('bytecode-series')
 const badge=new Image()
 badge.src='./bytecode.png'
 const guests=[
@@ -2868,6 +2879,35 @@ function guestIndex(){
 const labScene=()=>guestIndex()>=0
 const brush=robot.querySelector('canvas').getContext('2d')
 let currentGuest=-1
+// 以机身局部坐标贴标，文字和图形共用一块底板，在深色材质上仍可辨认。
+function nameplate(x,y,w,angle=0,stacked=false){
+  if(!badge.naturalWidth)return
+  const h=stacked?142:52
+  brush.save()
+  brush.translate(x,y)
+  brush.rotate(angle)
+  brush.scale(w/220,w/220)
+  const enamel=brush.createLinearGradient(0,-h/2,0,h/2)
+  enamel.addColorStop(0,'#c1c4c8')
+  enamel.addColorStop(.38,'#eff0ef')
+  enamel.addColorStop(1,'#b5bac1')
+  brush.fillStyle=enamel
+  brush.strokeStyle='#4b5159bf'
+  brush.lineWidth=2
+  brush.beginPath()
+  if(brush.roundRect)brush.roundRect(-110,-h/2,220,h,11)
+  else brush.rect(-110,-h/2,220,h)
+  brush.fill()
+  brush.stroke()
+  if(stacked)brush.drawImage(badge,-77,-61,154,59)
+  else brush.drawImage(badge,-100,-17,88,34)
+  brush.fillStyle='#061e52'
+  brush.textBaseline='middle'
+  brush.textAlign='center'
+  brush.font='bold '+(stacked?60:36)+'px "PingFang SC","Microsoft YaHei",sans-serif'
+  brush.fillText('字节码',stacked?0:49,stacked?34:1)
+  brush.restore()
+}
 function metalLink(x,y,u,v,thickness){
   brush.save()
   brush.translate(x,y)
@@ -2894,63 +2934,46 @@ function bearing(x,y,r){
     brush.fill()
   }
 }
-// 两段连杆定长，弹跳前折叠，落地后阻尼回弹。
+// 台灯底座、弹簧下臂和灯头分别绕实物图上的轴心运动。
+const lampParts=[
+  new Path2D('M0 415 H512 V512 H0 Z'),
+  new Path2D('M215 415 H512 V230 L465 187 L395 207 Z'),
+  new Path2D('M0 0 H512 V208 L450 240 L375 200 L0 266 Z')
+]
 function drawLamp(p,response){
   const crouch=interval(p,0,.16,.066)+.55*interval(p,.22,.34,.05)
-  const tilt=.42+.14*Math.sin(p*circle)+.23*response
-  const a=-.97+.32*crouch
-  const b=-2.65-.37*crouch+.06*Math.sin(p*circle)
-  const elbowX=286+192*Math.cos(a),elbowY=411+192*Math.sin(a)
-  const hx=elbowX+203*Math.cos(b),hy=elbowY+203*Math.sin(b)
+  const lower=.085*crouch
+  const upper=-.17*crouch-.076*response+.053*Math.sin(p*circle)
   brush.clearRect(0,0,512,512)
-  const shell=brush.createLinearGradient(0,-75,0,38)
-  shell.addColorStop(0,'#fffcdf')
-  shell.addColorStop(.22,'#fff1bf')
-  shell.addColorStop(.6,'#cf9561')
-  shell.addColorStop(1,'#694129')
-  brush.save()
-  brush.translate(286,441)
-  brush.fillStyle='#112733'
-  brush.beginPath();brush.ellipse(0,4,150,36,0,0,circle);brush.fill()
-  brush.fillStyle=shell
-  brush.beginPath();brush.ellipse(0,-5,146,34,0,0,circle);brush.fill()
-  brush.fillStyle='#154953'
-  brush.beginPath();brush.ellipse(0,-13,138,30,0,0,circle);brush.fill()
-  brush.restore()
-  for(const offset of [-14,14]){
-    metalLink(286+offset,411,elbowX+offset,elbowY,16)
-    metalLink(elbowX,elbowY+offset,hx,hy+offset,15)
+  function segment(mask){
+    brush.save()
+    brush.clip(mask)
+    brush.drawImage(companion,512,0,512,512,0,0,512,512)
+    brush.restore()
   }
-  bearing(286,411,31)
-  bearing(elbowX,elbowY,30)
-  bearing(hx,hy,25)
+  segment(lampParts[0])
   brush.save()
-  brush.translate(hx,hy)
-  brush.rotate(tilt)
-  brush.translate(-38,8)
-  const enamel=brush.createLinearGradient(-115,0,115,0)
-  for(const [v,color] of [[0,'#102632'],[.16,'#2a7778'],[.35,'#9cc9bf'],[.48,'#377a78'],[.84,'#12333c'],[1,'#42646b']])enamel.addColorStop(v,color)
-  brush.fillStyle=enamel
-  brush.beginPath()
-  brush.moveTo(-122,39)
-  brush.bezierCurveTo(-113,-106,113,-106,122,39)
-  brush.closePath();brush.fill()
-  brush.fillStyle=shell
-  brush.beginPath();brush.ellipse(0,39,122,36,0,0,circle);brush.fill()
-  brush.fillStyle='#fff7ce'
-  brush.shadowColor='#ffbb58'
-  brush.shadowBlur=32
-  brush.beginPath();brush.ellipse(0,40,111,27,0,0,circle);brush.fill()
+  brush.translate(299,402)
+  brush.rotate(lower)
+  brush.translate(-299,-402)
+  segment(lampParts[1])
+  brush.translate(461,199)
+  brush.rotate(upper-lower)
+  brush.translate(-461,-199)
+  segment(lampParts[2])
+  const lens=brush.getTransform().transformPoint({x:111,y:193})
   brush.restore()
-  return [hx-38*Math.cos(tilt)-48*Math.sin(tilt),hy-38*Math.sin(tilt)+48*Math.cos(tilt)]
+  nameplate(282,472,139)
+  return [lens.x,lens.y]
 }
 function liftingArms(handY){
   for(const side of [-1,1]){
     const elbow=256+side*203
     const wrist=256+side*186
     const bend=235+handY*.57
-    metalLink(256+side*116,224,elbow,bend,51)
-    metalLink(elbow,bend,wrist,handY+15,40)
+    metalLink(256+side*101,209,elbow,bend,46)
+    bearing(256+side*101,209,28)
+    for(const offset of [-13,13])metalLink(elbow+offset,bend,wrist+offset,handY+15,15)
     bearing(elbow,bend,31)
     bearing(wrist,handY+15,21)
     metalLink(wrist-39,handY,wrist+39,handY,17)
@@ -2958,7 +2981,7 @@ function liftingArms(handY){
   }
 }
 const joints={
-  2:{x:151,y:268,mask:new Path2D('M0 224 H153 A47 47 0 0 1 160 318 L139 490 H0 Z')}
+  2:{x:91,y:326,mask:new Path2D('M0 292 L155 332 V512 H0 Z')}
 }
 function drawDevice(index,angle,lifting=false){
   brush.clearRect(0,0,512,512)
@@ -2982,13 +3005,12 @@ function drawDevice(index,angle,lifting=false){
     brush.restore()
   }else if(lifting){
     brush.save()
-    brush.clip(new Path2D('M125 0 H390 V218 L333 299 L368 510 H130 L175 299 L125 218 Z'))
+    brush.clip(new Path2D('M148 0 H365 V221 L321 396 L372 510 H139 L191 396 L148 221 Z'))
     draw()
     brush.restore()
   }else draw()
   if(index===0){
-    // 胸甲只取标志左侧图形。
-    if(badge.naturalWidth)brush.drawImage(badge,226,216,64,25)
+    nameplate(257,252,99,0,true)
     const fade=brush.createLinearGradient(0,401,0,510)
     fade.addColorStop(0,'#fff')
     fade.addColorStop(1,'#fff0')
@@ -2996,15 +3018,24 @@ function drawDevice(index,angle,lifting=false){
     brush.fillStyle=fade
     brush.fillRect(0,0,512,512)
     brush.globalCompositeOperation='source-over'
-  }
+  }else if(index===2)nameplate(223,136,150,-.76)
+  else if(index===3)nameplate(257,199,94,0,true)
+  else if(index===4)nameplate(289,163,152,-.036)
+  else if(index===5)nameplate(355,243,161,-.183)
 }
-badge.onload=()=>{if(currentGuest===0)drawDevice(0,0,photoIndex>=0)}
+badge.onload=()=>{
+  if(currentGuest>=2)drawDevice(currentGuest,wristAngle(secondsNow()))
+}
 robot.onclick=()=>{
   if(currentGuest<0)return
   pingAt=secondsNow()
   const box=robot.getBoundingClientRect()
   sparkle(box.left+box.width*.5,box.top+box.height*.42)
   whisper(guests[currentGuest].note,2.65)
+  const mark=document.createElement('span')
+  mark.className='brand'
+  mark.append(badge,'字节码')
+  $('extraNote').prepend(mark)
   if(photoIndex<0)return
   if(currentGuest===1||currentGuest===3){
     const lamp=currentGuest===1
@@ -3031,21 +3062,21 @@ function platform(x,y,d,t,warm){
 }
 function deviceLight(index,x,y,d,t,response,angle){
   if(index===1){
-    platform(x+d*.057,y+d*.377,d*.69,t,true)
+    platform(x+d*.055,y+d*.45,d*.56,t,true)
     return
   }
   if(index===2){
-    const u=x+d*(-.4-.36*angle)-response*d*.55
-    const v=y+d*(.395-.17*angle)-response*d*.84
+    const u=x+d*(-.395-.29*angle)-response*d*.55
+    const v=y+d*(.425-.08*angle)-response*d*.84
     ctx.drawImage(amber,u-24,v-24,48,48)
     fineLine(u-9,v,u+9,v,'#fff6c9')
     fineLine(u,v-9,u,v+9,'#fff6c9')
   }else if(index===3){
-    const lens=y+d*.28
+    const lens=y+d*.217
     glowAt(x,lens,d*(.16+response*.65),'#b7faffdd')
     for(const sign of [-1,1])fineLine(x,lens,width*(.5+sign*.29),height*.56,'#8bf6ff5e')
   }else if(index===4||index===5){
-    const u=x-d*.18,v=y-d*.385
+    const u=x-d*(index===4?.27:.15),v=y-d*.375
     glowAt(u,v,d*.19,'#49efffa0')
     for(let j=0;j<3;j++){
       const p=(t*.75+j/3)%1
@@ -3065,7 +3096,7 @@ function flyBot(x,y,d,light,t,index=0,box=null){
   if(robot.hidden)return
   const changed=currentGuest!==index
   if(changed){
-    robot.setAttribute('aria-label',guests[index].name)
+    robot.setAttribute('aria-label','字节码 · '+guests[index].name)
     currentGuest=index
     pingAt=-30
   }
@@ -3114,7 +3145,7 @@ function connectPhoto(index,box,x,y,d,p,response){
     }
   }
   if(index===4||index===5){
-    const base=y-d*.36
+    const base=y-d*(index===5?.131:.35)
     const span=Math.min(box.width*.44,d*.52)
     for(const side of [-1,1]){
       if(index===5){
@@ -3144,8 +3175,8 @@ function hologram(t){
   }else if(index===2){
     d=Math.min(d,(width-box.right)*1.04)
     const a=wristAngle(t)
-    x=box.right+d*(.399+.34*Math.sin(a))
-    y=box.bottom-d*(.395-.17*Math.sin(a))
+    x=box.right+d*(.395+.29*Math.sin(a))
+    y=box.bottom-d*(.425-.08*Math.sin(a))
   }else if(index===3){
     d=Math.min(d,(box.top-height*.078)*1.25)
     y=box.top-d*.56
