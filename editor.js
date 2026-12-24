@@ -71,7 +71,17 @@ const historyKey='christmas-tree:published'
 function savedCards(){
   return JSON.parse(localStorage.getItem(historyKey)||'[]')
 }
-try{savedCards().forEach(showRecord)}
+async function restoreRecord(entry){
+  if(Date.now()-entry.date<180000){
+    try{
+      await waitForCard('./cards/'+entry.id+'.json','HEAD',text=>{
+        $('history').querySelector('summary').textContent=text
+      })
+    }catch(error){statusLine.textContent=error.message}
+  }
+  showRecord(entry)
+}
+try{savedCards().forEach(restoreRecord)}
 catch{$('records').textContent='当前浏览器无法读取本机记录'}
 const access=$('access')
 window.addEventListener('pagehide',()=>access.value='')
@@ -174,22 +184,22 @@ $('publish').onclick=async()=>{
     if(new Blob([body]).size>24*1024*1024)throw Error('内容超过 24 MB，请减少照片或缩小录音')
     statusLine.textContent='正在上传到 GitHub，请稍候…'
     const result=await publishCard(body)
+    statusLine.textContent='上传成功，正在等贺卡上线。无需重复发布。'
+    dialog.scrollTop=dialog.scrollHeight
+    try{
+      await waitForCard('./cards/'+result.id+'.json','HEAD',text=>{
+        statusLine.textContent='已上传，无需重复发布。'+text
+      })
+    }catch(error){
+      statusLine.textContent='已上传，'+error.message+'。可在发布记录中重新检查。'
+      showRecord(result)
+      return
+    }
     showRecord(result)
     $('link').value=$('visit').href=result.url
-    $('another').hidden=false
-    $('copy').disabled=$('another').disabled=$('link').disabled=false
-    $('link').hidden=$('copy').hidden=$('visit').hidden=false
+    $('another').hidden=$('link').hidden=$('copy').hidden=$('visit').hidden=false
+    statusLine.textContent=result.unsaved?'已上线，本机记录保存失败，请立即复制链接。':'贺卡已上线，可以复制成品链接了。'
     dialog.scrollTop=dialog.scrollHeight
-    if(result.unsaved){statusLine.textContent='已提交，本机记录保存失败，请先复制链接。';return}
-    statusLine.textContent='已提交，正在等待网页上线。请保存下方链接。'
-    for(let i=0;i<30;i++){
-      await new Promise(resolve=>setTimeout(resolve,5000))
-      if((await fetch('./cards/'+result.id+'.json?check='+i,{method:'HEAD',cache:'no-store'})).ok){
-        statusLine.textContent='发布成功，可以分享链接，或继续制作下一张。'
-        return
-      }
-    }
-    statusLine.textContent='已提交，GitHub 仍在部署，请稍后打开链接。'
   }catch(error){statusLine.textContent='发布状态提示：'+error.message}
   finally{access.value='';busy(false);$('consent').checked=false}
 }

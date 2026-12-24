@@ -133,8 +133,12 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
 .spark{position:fixed;pointer-events:none;color:#fff4cf;text-shadow:0 0 8px #ffa900,0 0 16px #ffac49;font-size:20px}
 @media(max-height:540px){#photoTip{display:none}#album button{padding:3px 8px}}
 @media(min-aspect-ratio:6/5) and (min-width:700px){#album{left:3%;transform:none;top:4%}}
+#loading{position:absolute;top:47%;left:50%;transform:translate(-50%,-50%);width:90%;letter-spacing:1px;line-height:2;text-shadow:0 1px 8px #000}
+#loading::before{content:"✦";display:block;font-size:36px;text-shadow:0 0 25px #ffbe67}
+#retry{display:block;margin:16px auto;border-color:#ffda8e66;background:#061723}
 </style>
 <canvas aria-label="互动圣诞树"></canvas>
+<div id="loading" hidden role="status"><span id="loadMessage"></span><button id="retry" hidden>重新打开</button></div>
 <img id="slide" alt="">
 <header><small>✦　 A WISH FOR YOU　 ✦</small><h1>Merry Christmas</h1><p id="wish"></p></header>
 <div id="farewell"><b>Merry Christmas</b><p></p></div><div id="verse"></div><div id="intro">✦<em></em></div>
@@ -602,6 +606,32 @@ function overture(time){
   ctx.restore()
 }
 
+async function waitForCard(path,method,notify){
+  const start=Date.now()
+  let status=0
+  do{
+    const controller=new AbortController()
+    const timer=setTimeout(()=>controller.abort(),method==='HEAD'?10000:60000)
+    try{
+      const url=path.startsWith('/ready/')?path:path+'?check='+Date.now()
+      const response=await fetch(url,{method,cache:'no-store',signal:controller.signal})
+      status=response.status
+      if(response.ok){
+        if(method==='HEAD')return true
+        notify('正在加载照片，请稍候…')
+        return await response.json()
+      }
+      if(status!==404&&status!==429&&status<500)break
+    }catch(error){
+      if(error instanceof SyntaxError)throw Error('贺卡内容无法读取，请检查链接')
+      status=0
+    }finally{clearTimeout(timer)}
+    const seconds=Math.round((Date.now()-start)/1000)
+    notify((status===404?'贺卡正在上线，自动等待中':'网络连接暂时不稳定，自动重试中')+' · '+seconds+' 秒')
+    await new Promise(resolve=>setTimeout(resolve,5000))
+  }while(Date.now()-start<180000)
+  throw Error(status===404?'暂未找到贺卡，请稍后重试或核对链接':'暂时无法连接，请稍后重试')
+}
 async function loadCard(){
   const id=params.get('card')||new URLSearchParams(location.search).get('card')
   if(!id){
@@ -612,13 +642,21 @@ async function loadCard(){
     return
   }
   $('controls').hidden=true
-  $('hint').textContent='正在打开你的圣诞贺卡…'
+  const notice=$('loading')
+  notice.hidden=false
+  const notify=text=>$('loadMessage').textContent=text
+  notify('正在打开你的圣诞贺卡…')
+  $('retry').hidden=true
   try{
     if(!/^[a-f0-9]{24}$/.test(id))throw Error('地址不完整')
-    const response=await fetch('./cards/'+id+'.json')
-    if(!response.ok)throw Error('贺卡暂未上线，请稍后刷新')
-    playCard(await response.json())
-  }catch(error){$('hint').textContent='打开失败 · '+error.message}
+    const card=await waitForCard('./cards/'+id+'.json','GET',notify)
+    playCard(card)
+    notice.hidden=true
+  }catch(error){
+    notify(error.message)
+    $('retry').hidden=false
+    $('retry').onclick=loadCard
+  }
 }
 let width,height,size,topY,angle=0,zoom=1,spread=0,open=false,drag
 function resize(){
@@ -1720,7 +1758,7 @@ async function startPage(){
     if(!response.ok)throw Error('制作页未加载')
     document.body.insertAdjacentHTML('beforeend',await response.text())
     const script=document.createElement('script')
-    script.src='./editor.js'
+    script.src='./editor.js?v=ready1'
     script.onerror=()=>$('hint').textContent='制作工具加载失败，请刷新页面'
     document.body.append(script)
     opening=0
