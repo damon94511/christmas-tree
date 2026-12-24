@@ -92,7 +92,6 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
 #letter .glint{margin:18px auto 8px;display:flex;align-items:center;gap:13px;justify-content:center;color:#ffda98}
 .glint:before,.glint:after{content:"";height:1px;width:16%;background:linear-gradient(90deg,transparent,#dfb26b)}
 .glint:after{transform:rotate(180deg)}
-#letter article span{display:inline;opacity:clamp(0,calc((var(--reveal) - var(--at))*6),1)}
 @media(max-aspect-ratio:1/1),(max-width:680px){
   #letter{left:6%;width:88%;top:21%}
   #letter article{font-size:clamp(15px,4.8vw,23px);margin:.5em auto;line-height:1.7}
@@ -112,10 +111,6 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
   background:radial-gradient(ellipse,#03081ced 10%,#03081ca6 49%,transparent 74%);
   text-shadow:0 2px 5px #000,0 0 10px #08132d,0 0 18px #08132d
 }
-#verse.crystalLine span{
-  display:inline-block;opacity:var(--light);transform:translateY(calc(8px * (1 - var(--light))));
-  --light:clamp(0,(var(--reveal) - var(--at))*5,1)
-}
 #verse.crystalLine::after{
   content:"";display:block;margin:6px auto 0;width:38%;height:1px;
   background:linear-gradient(90deg,transparent,#ffda89,#fffce6,#ffda89,transparent);
@@ -129,22 +124,13 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
 }
 #caption{top:66%;width:min(92%,740px);color:#fff1cf;font:clamp(16px,4.55vw,24px)/1.65 KaiTi,STKaiti,serif;letter-spacing:.07em;overflow-wrap:anywhere;white-space:pre-wrap;text-shadow:0 2px 6px #010312,0 0 16px #020514}
 #caption::before{content:"";position:absolute;inset:-24px -4%;background:radial-gradient(ellipse,#040817ee,transparent 72%);z-index:-1}
-#caption i{display:block;margin:0 auto .4em;font:16px/1 Georgia;color:#ffde99;text-shadow:0 0 10px #ffb654}
-#caption i::after,#caption i::before{content:"";display:inline-block;vertical-align:middle;margin:0 12px;width:18%;height:1px;background:linear-gradient(90deg,transparent,#ffce79)}
-#caption i::after{transform:rotate(180deg)}
-#caption span{--lit:clamp(0,(var(--reveal) - var(--at))*5,1);opacity:var(--lit);text-shadow:0 0 calc(14px * (1 - var(--lit))) #ffbe63,0 2px 6px #020312}
-@media(min-aspect-ratio:6/5) and (min-width:700px){#caption{top:77%;font-size:clamp(16px,3vh,26px)}}
-@media(max-height:680px){#caption{font-size:15px;line-height:1.4}#caption i{font-size:12px;margin-bottom:4px}#slide{top:36%;max-height:46vh}#caption{top:63%}}
+@media(max-height:680px){#caption{font-size:15px;line-height:1.4}#slide{top:36%;max-height:46vh}#caption{top:63%}}
 #slide{border:1px solid #fff8e6a8;box-shadow:0 18px 48px #0205138f,0 3px 8px #0004;border-radius:2px}
 #slide.print{border:5px solid #faf4e6;border-bottom-width:14px}
 #slide.film{border:7px solid #141311;border-left-width:2px;border-right-width:2px}
 #album{text-shadow:0 2px 6px #000}
 #caption{color:#fff8e8;text-shadow:0 2px 10px #060712}
-#caption i{font-size:11px;color:#ffedca;text-shadow:none}
-#caption i::before,#caption i::after{width:11%}
-
 #letter article{white-space:pre-line}
-#letter article span{transition:text-shadow .3s}
 #letter article.emphasis{font-size:clamp(29px,4vw,62px);color:#ffe2ac;letter-spacing:.16em;text-shadow:0 0 36px #ffaa4b9c}
 #intro em{font-family:KaiTi,STKaiti,serif;letter-spacing:.13em;text-wrap:balance}
 #intro{top:76%;font-size:min(9vw,6vh);text-shadow:0 0 26px #ffb96377}
@@ -177,7 +163,7 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
 <div id="loading" hidden role="status"><span id="loadMessage"></span><button id="retry" hidden>重新打开</button></div>
 <img id="slide" alt="">
 <header><small>✦　 A WISH FOR YOU　 ✦</small><h1>Merry Christmas</h1><p id="wish"></p></header>
-<div id="farewell"><b>Merry Christmas</b><p></p></div><div id="verse"></div><div id="intro">✦<em></em></div>
+<div id="farewell"><b>Merry Christmas</b><p></p></div><div id="verse"></div><div id="intro"><strong>Merry Christmas</strong><em></em></div>
 <div id="caption"></div>
 <button id="firstStar" hidden><span>点亮这颗星</span></button>
 <div id="album" hidden>
@@ -313,6 +299,45 @@ body.inTown footer,body.inTown #farewell,body.inTown #seekbar,body.inTown #surpr
 <button id="robot" hidden aria-label="人形机器人"><canvas width="512" height="512" aria-hidden="true"></canvas></button>
 <div id="scanner" hidden></div>
 
+<style>
+/* 粒子层跟随正文布局，正文仍可由浏览器排版和朗读。 */
+#intro em,#wish,#letter article,#farewell p{position:relative}
+html{overflow:hidden}
+.inkLayer{position:absolute;inset:-44px -42px;pointer-events:none;mix-blend-mode:screen}
+.luminous .glyph{
+  opacity:clamp(0,(var(--reveal) - var(--at))*7,1);
+  text-shadow:0 1px 5px #030718,0 0 12px #f3b16955;
+  transform:none;
+}
+#verse:not(.crystalLine){
+  padding:0 5%;top:72%;line-height:1.87;letter-spacing:.1em;
+  font-size:clamp(17px,min(5vw,3.1vh),31px);color:#fff2d2
+}
+#caption.luminous{line-height:1.78;letter-spacing:.08em;padding-top:18px}
+.luminous .glyph.accent{
+  font-weight:600;color:#ffcf8d;text-shadow:0 1px 6px #120921,0 0 13px #ff982599
+}
+#caption.ice .glyph.accent{color:#bffaff;text-shadow:0 1px 5px #030418,0 0 14px #4ccaff99}
+#townWords .glyph:nth-child(-n+5){font-size:1.38em;letter-spacing:.17em}
+#verse:not(.crystalLine)::before{content:"";position:absolute;inset:-30% 0;z-index:-1;background:radial-gradient(ellipse,#03051ac7,transparent 73%)}
+#farewell p{max-width:min(90%,25em);text-wrap:balance}
+@media(max-width:480px){#farewell p{max-width:19em;font-size:clamp(14px,4vw,17px)}}
+#caption.luminous::before{inset:-7px -4% -16px}
+#townWords.luminous{max-width:93%;width:max-content;padding:12px 9px;white-space:pre-line}
+#townWords.luminous::before{content:"";position:absolute;inset:-20% -12%;background:radial-gradient(ellipse,#000819bf,transparent 72%);z-index:-1}
+#letter .glint{color:#fff3cb;text-shadow:0 0 14px #ffb551}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+  h1,#intro strong,#farewell b,#dedication{
+    background:linear-gradient(110deg,#ffe2a4 12%,#ffb689 28%,#fff2c4 42%,#fff 47%,#c6f7ff 49%,#fff4c4 53%,#ffc586 66%,#ffdfad 85%);
+    background-size:265% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:gild 5.6s ease-in-out infinite alternate
+  }
+}
+#intro strong{font-weight:500;padding:0 .14em}
+@keyframes gild{0%,14%{background-position:100% 0}86%,100%{background-position:0 0}}
+@media(max-height:680px){#caption.luminous{line-height:1.48}#verse:not(.crystalLine){font-size:16px}}
+@media(prefers-reduced-motion:reduce){h1,#intro strong,#farewell b,#dedication{animation:none}.inkLayer{display:none}}
+</style>
 <!-- editor -->
 <script>
 const $ = id => document.getElementById(id)
@@ -379,7 +404,7 @@ function playCard(card){
   story=card
   $('controls').hidden=true
   $('hint').textContent=''
-  $('wish').textContent=card.wish || greeting
+  typeset($('wish'),card.wish||greeting)
   transitionAt=-10
   theme=card.theme
   setLights()
@@ -388,10 +413,9 @@ function playCard(card){
   buildMiniatures()
   slide.style.opacity=0
   slide.removeAttribute('src')
-  intro.firstChild.nodeValue='Merry Christmas'
-  intro.querySelector('em').textContent=(card.to?card.to+'，':'')+'今晚的第一颗星，留给你。'
+  typeset(intro.querySelector('em'),(card.to?card.to+'，':'')+'今晚的第一颗星，留给你。')
   prepareLines(card)
-  farewell.querySelector('p').textContent='希望你偶尔想起这个圣诞节，也会悄悄笑一下。'
+  typeset(farewell.querySelector('p'),'希望你偶尔想起这个圣诞节，也会悄悄笑一下。')
   $('dedication').textContent=card.to?'致 '+card.to:'For You'
   letter.querySelector('address').textContent=card.from?'— '+card.from:'Merry Christmas ♡'
   waitingForTap=false
@@ -417,6 +441,131 @@ const smooth=x=>fade(x)**2*(3-2*fade(x))
 let confession=0,lineIndex=-1,lineDuration=0
 const phrases=[]
 const words=letter.querySelector('article')
+const ink=document.createElement('canvas')
+ink.className='inkLayer'
+ink.setAttribute('aria-hidden','true')
+const penLight=ink.getContext('2d')
+const reducedLight=matchMedia('(prefers-reduced-motion: reduce)')
+let inkLayout=null
+function typeset(element,text){
+  const letters=Array.from(text)
+  element.classList.add('luminous')
+  element.style.setProperty('--reveal',0)
+  const spans=[]
+  const accent=text.match(/第一颗星|这一刻|圣诞快乐|今晚|暖灯|水晶球|星光|笑起来|好看的风景|小事|看见|喜欢什么|暖和|冬天/)
+  const focus=accent?Array.from(text.slice(0,accent.index)).length:-1
+  const canSplit=element===verse||element.parentNode===farewell
+  const split=canSplit&&letters.length>15?letters.findIndex((letter,i)=>i>=6&&i<letters.length-5&&'，。'.includes(letter)):-1
+  letters.forEach((letter,i)=>{
+    const glyph=document.createElement('span')
+    glyph.className=accent&&i>=focus&&i<focus+accent[0].length?'glyph accent':'glyph'
+    glyph.textContent=letter
+    glyph.style.setProperty('--at',i/letters.length)
+    spans.push(glyph)
+    if(i===split)spans.push(document.createElement('br'))
+  })
+  element.replaceChildren(...spans)
+  if(inkLayout?.element===element)inkLayout=null
+}
+// 只在换句和改变窗口尺寸后采样笔画，避免逐帧读取像素或测量文字。
+function sampleInk(element){
+  element.append(ink)
+  const w=element.offsetWidth+84,h=element.offsetHeight+88
+  const ratio=Math.min(2,window.devicePixelRatio||1)
+  ink.width=Math.ceil(w*ratio)
+  ink.height=Math.ceil(h*ratio)
+  ink.style.width=w+'px'
+  ink.style.height=h+'px'
+  penLight.setTransform(ratio,0,0,ratio,0,0)
+  const style=getComputedStyle(element)
+  const size=parseFloat(style.fontSize)
+  const sample=document.createElement('canvas')
+  sample.width=sample.height=Math.ceil(size*1.55)
+  const stamp=sample.getContext('2d',{willReadFrequently:true})
+  stamp.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
+  stamp.textAlign='center'
+  stamp.textBaseline='middle'
+  const sparks=[],lines=[]
+  const glyphs=element.querySelectorAll('.glyph')
+  const spacing=parseFloat(style.letterSpacing)||0
+  glyphs.forEach((glyph,i)=>{
+    if(!glyph.textContent.trim())return
+    const x=42+glyph.offsetLeft+(glyph.offsetWidth-spacing)/2
+    const y=44+glyph.offsetTop+glyph.offsetHeight/2
+    const at=i/glyphs.length
+    let row=lines.at(-1)
+    if(!row||Math.abs(row.y-y)>size*.5){
+      row={y,start:x-size/2,at}
+      lines.push(row)
+    }
+    row.end=x+size/2
+    row.until=(i+1)/glyphs.length
+    const n=sample.width
+    stamp.clearRect(0,0,n,n)
+    stamp.fillText(glyph.textContent,n/2,n/2)
+    const pixels=stamp.getImageData(0,0,n,n).data
+    const step=Math.max(1,Math.floor(size/15))
+    for(let v=0;v<n;v+=step)for(let u=0;u<n;u+=step){
+      if(pixels[4*(v*n+u)+3]<102)continue
+      const j=sparks.length
+      sparks.push({x:x+u-n/2,y:y+v-n/2,at:at+.1*seed(j+13),a:j*2.4,r:12+seed(j+57)*39})
+    }
+  })
+  return {element,w,h,lines,sparks,size}
+}
+function writeLight(element,progress,seconds,release=0){
+  element.style.setProperty('--reveal',reducedLight.matches?1.2:progress)
+  if(reducedLight.matches||!element.textContent)return
+  if(inkLayout?.element!==element||ink.parentNode!==element)inkLayout=sampleInk(element)
+  const {w,h,lines,sparks,size}=inkLayout
+  const g=penLight
+  g.clearRect(0,0,w,h)
+  g.globalCompositeOperation='lighter'
+  const cold=element===caption&&photoIndex%2===0
+  const lead=cold?iceLight:amber
+  const active=progress<1.2||release>0
+  for(let i=0;active&&i<sparks.length;i++){
+    const s=sparks[i],lag=progress-s.at
+    if(!release&&(lag<-.17||lag>.24))continue
+    const flight=release||1-smooth((lag+.17)/.2)
+    const x=s.x+Math.cos(s.a+flight*1.5)*flight*s.r
+    const y=s.y+Math.sin(s.a+flight)*flight*s.r*.63-release*19
+    g.globalAlpha=release?(1-release)*.75:interval(lag,-.17,.24,.14)*(.31+flight*.5)
+    g.fillStyle=i%3?'#ffdda1':'#aaf7ff'
+    const d=.76+seed(i)*1.18
+    g.fillRect(x,y,d,d)
+    if(i%7===0)g.drawImage(i%2?lead:frost,x-4,y-4,8,8)
+  }
+  for(const row of lines){
+    const path=(progress-row.at)/(row.until-row.at)
+    if(path<-.1||path>1.35||progress>=1.2)continue
+    const x=row.start+(row.end-row.start)*fade(path)
+    g.globalAlpha=interval(path,-.1,1.35,.3)*.8
+    g.drawImage(lead,x-14,row.y+size*.56-14,28,28)
+    g.drawImage(frost,x-33,row.y+size*.49-2,66,4)
+  }
+  if(!lines.length)return
+  const first=lines[0],last=lines.at(-1)
+  const mid=w/2
+  const y=element===caption||element===verse?first.y-size*.52-13:last.y+size*.62+10
+  const span=Math.min((w-84)*.31,118)*smooth(progress*2)
+  g.globalAlpha=.89*(1-release)
+  const line=g.createLinearGradient(mid-span,y,mid+span,y)
+  line.addColorStop(0,'#b9ebff00');line.addColorStop(.5,cold?'#96efff':'#ffce88');line.addColorStop(1,'#ffd09900')
+  g.fillStyle=line
+  g.fillRect(mid-span,y,2*span,1)
+  const pulse=1+.2*Math.sin(seconds*3)
+  g.drawImage(lead,mid-17,y-17,34,34)
+  g.drawImage(frost,mid-1.65,y-11*pulse,3.3,22*pulse)
+  for(let i=0;i<32;i++){
+    const k=(seconds*.39+seed(i))%1
+    const x=mid+(i%2?1:-1)*span*k
+    const v=y+Math.sin(k*6+i)*k*10
+    g.globalAlpha=Math.sin(k*Math.PI)*(1-release)*.88
+    g.drawImage(i%3?lead:frost,x-4,v-4,8,8)
+  }
+  g.globalAlpha=1
+}
 function prepareLines(card){
   phrases.length=0
   lineIndex=-1
@@ -449,15 +598,11 @@ function deliver(seconds,remaining){
     words.classList.toggle('emphasis',line.part.length<9)
     const breaks=line.part.map((char,i)=>i>3&&i<line.part.length-4&&'，、；'.includes(char)?i:-1).filter(i=>i>=0)
     const split=breaks.sort((a,b)=>Math.abs(a-line.part.length/2)-Math.abs(b-line.part.length/2))[0]
-    words.replaceChildren(...line.part.map((char,i)=>{
-      const span=document.createElement('span')
-      span.textContent=char+(i===split&&line.part.length>14?'\n':'')
-      span.style.setProperty('--at',i/line.part.length)
-      return span
-    }))
+    const text=line.part.map((char,i)=>char+(i===split&&line.part.length>14?'\n':'')).join('')
+    typeset(words,text)
   }
   letter.style.opacity=interval(age,0,line.length,.85)
-  words.style.setProperty('--reveal',1.2*fade(age/(line.length*.49)))
+  writeLight(words,1.2*fade(age/(line.length*.47)),age,smooth((age-line.length+.92)/.9))
   words.style.transform='translateY('+(1-smooth(age/2))*12+'px)'
   letter.querySelector('address').style.opacity=index===phrases.length-1?smooth((age-1.8)/1.1):0
 }
@@ -581,16 +726,8 @@ const photoNotes=[
 function prepareCaption(index){
   const last=index===photos.length-1
   const line=story.captions?.[index]?.trim()||(last?'愿你被这个冬天，轻轻抱一下。':photoNotes[index])
-  const letters=Array.from(line)
-  const star=document.createElement('i')
-  star.setAttribute('aria-hidden','true')
-  star.textContent='✦'
-  caption.replaceChildren(star,...letters.map((letter,i)=>{
-    const span=document.createElement('span')
-    span.textContent=letter
-    span.style.setProperty('--at',i/letters.length)
-    return span
-  }))
+  caption.classList.toggle('ice',index%2===0)
+  typeset(caption,line)
 }
 const photoStart=57
 const album=$('album')
@@ -868,8 +1005,8 @@ function showPhoto(time){
   $('photoBar').style.transform='scaleX('+progress+')'
   slide.style.opacity=held?1:interval(age,0,period,.62)
   caption.style.opacity=held?1:light
-  caption.style.setProperty('--reveal',held?1.2:1.2*fade((age-.32)/(1.55+(period-4.5)*.45)))
-  caption.firstChild.style.transform='scale('+(.75+.25*light+.08*Math.sin(age*2))+')'
+  const reveal=held?1.2:1.2*fade((age-.15)/(1.6+(period-4.5)*.45))
+  writeLight(caption,reveal,age,held?0:smooth((age-period+.64)/.64))
   photoProgress=progress
   photoLight=held?1:interval(age,0,period,.52)
   const move=held?0:smooth(1-age/.88)-smooth(1-(period-age)/.82)
@@ -911,12 +1048,15 @@ function timeline(t){
   flight=time<35?(time-15)/15:(time-letterEnd-1)/13
   intro.style.opacity=interval(time,1.75,7.55,1.14)
   intro.style.transform='translate(-50%,-50%) scale('+(1+Math.min(time,12)*.006)+')'
+  if(time>1.75&&time<7.55)writeLight(intro.querySelector('em'),1.2*fade((time-1.8)/2),time,smooth(time-6.4))
+  if(time>=revealAt&&time<36)writeLight($('wish'),1.2*fade((time-revealAt)/2),time)
+  if(closing>=17)writeLight(farewell.querySelector('p'),1.2*fade((closing-17)/3.2),closing,smooth((closing-36.8)/2))
   deliver(time-letterAt,letterEnd-time)
   header.style.opacity=(1-opening)*(1-message)*(1-smooth(spread*2))*(1-finale)*smooth((stageEnd-time)/3)
   const hints=['点月亮看流星 · 长按夜空许愿','双击圣诞树 · 划过夜空留星光','点礼物拆祝福 · 点小鹿收花','点小火车加速 · 点小屋放灯','点雪人打招呼 · 点亮树顶星星']
   const hint=hints[Math.floor((time-14)/4.25)]||''
   if($('hint').textContent!==hint)$('hint').textContent=hint
-  let line='',opacity=0
+  let line='',opacity=0,verseAge=0,remaining=0
   const lines=[
     [36,44,'其实冬天也没有那么冷。'],
     [44,49,'有些人，光是想起来，就觉得暖和。'],
@@ -926,27 +1066,22 @@ function timeline(t){
     [letterEnd+1,letterEnd+12,'把今晚的雪，收进一颗水晶球。']
   ]
   for(const [start,end,text] of lines){
-    if(time>start&&time<end){line=text;opacity=interval(time,start,end,2)}
+    if(time>start&&time<end){
+      line=text
+      verseAge=time-start
+      remaining=end-time
+      opacity=interval(time,start,end,.86)
+    }
   }
   const crystalLine=closing>1&&closing<12
   if(verse.textContent!==line){
     verse.classList.toggle('crystalLine',crystalLine)
-    if(crystalLine){
-      verse.replaceChildren(...Array.from(line,(char,i)=>{
-        const span=document.createElement('span')
-        span.textContent=char
-        span.style.setProperty('--at',i/line.length)
-        return span
-      }))
-    }else verse.textContent=line
+    typeset(verse,line)
   }
-  if(crystalLine){
-    verse.style.setProperty('--reveal',1.2*fade((closing-1)/2.8))
-    opacity=interval(closing,1,12,.9)
-  }
+  if(line)writeLight(verse,1.2*fade(verseAge/(crystalLine?2.8:2.17)),verseAge,smooth(1-remaining))
   verse.style.opacity=opacity
   verse.style.transform=crystalLine?'none':'translateY('+(1-opacity)*14+'px)'
-  verse.style.filter=crystalLine?'none':'blur('+(1-opacity)*3+'px)'
+
   showPhoto(time)
 }
 const firstStar=$('firstStar')
@@ -1109,6 +1244,7 @@ async function loadCard(){
 }
 let width,height,size,topY,angle=0,zoom=1,spread=0,open=false,drag
 function resize(){
+  inkLayout=null
   width=innerWidth
   height=innerHeight
   const wide=width>=700 && width/height>=1.2
@@ -1325,6 +1461,7 @@ $('replay').onclick=()=>{
 function toggle(){
   if(story)$('replay').hidden=false
   playing=false
+  $('wish').style.setProperty('--reveal',1.2)
   treasure.hidden=true
   firstStar.hidden=true
   showPhoto(-1)
@@ -1917,6 +2054,37 @@ function renderTree(s,t,visible){
   }
   ctx.restore()
 }
+function orbitSignal(s,r){
+  const age=clockTime-38
+  const power=interval(age,0,14,2)
+  if(!power||reducedLight.matches)return
+  const focus=smooth((age-9)/4)
+  for(const side of [-1,1]){
+    const glow=side>0?iceLight:amber
+    const tilt=side*(.29+.16*Math.sin(age*.52))
+    const radius=r*(1.02-.92*focus)
+    ctx.save()
+    ctx.translate(0,s*.51)
+    ctx.rotate(tilt)
+    ctx.scale(1,.47)
+    ctx.strokeStyle=side>0?'#8dedff':'#ffce91'
+    ctx.lineWidth=1
+    ctx.globalAlpha=power*.36
+    ctx.beginPath();ctx.arc(0,0,radius,0,circle);ctx.stroke()
+    ctx.restore()
+    for(let i=0;i<130;i++){
+      const a=side*(age*1.26-i*.012)+side*1.5
+      const u=radius*Math.cos(a),v=radius*.47*Math.sin(a)
+      const x=u*Math.cos(tilt)-v*Math.sin(tilt)
+      const y=s*.51+v*Math.cos(tilt)+u*Math.sin(tilt)
+      const d=(i===0?29:5+seed(i)*6)*(1+.34*Math.sin(a))
+      ctx.globalAlpha=power*(1-i/130)
+      ctx.drawImage(glow,x-d,y-d,2*d,2*d)
+      ctx.fillStyle=side>0?'#c9faff':'#ffe1ab'
+      ctx.fillRect(x+seed(i+15)*12-6,y+seed(i+25)*12-6,1.1,1.1)
+    }
+  }
+}
 function stardust(s,t,light){
   ctx.save()
   ctx.globalCompositeOperation='lighter'
@@ -1956,6 +2124,7 @@ function stardust(s,t,light){
   if(galaxy>0){
     ctx.globalAlpha=galaxy
     ctx.drawImage(lights[3],-s*.35,s*.16,s*.7,s*.7)
+    if(playing)orbitSignal(s,w)
   }
   ctx.restore()
 }
@@ -2694,6 +2863,55 @@ for(let i=0;i<=360;i++){
   if(i)perimeter+=Math.hypot(x-heartPath[i-1].x,y-heartPath[i-1].y)
   heartPath.push({x,y,distance:perimeter})
 }
+// 两束光从爱心顶端分别沿两侧描边，在底部相遇。
+function traceHeart(age,r){
+  const strength=interval(age,0,6.6,.82)
+  if(!strength||reducedLight.matches)return
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  for(const side of [-1,1]){
+    const glow=side===1?rose:iceLight
+    for(let i=0;i<106;i++){
+      const u=fade(age/4.2-i*.004)
+      if(!u)continue
+      const [x,y]=heartPoint(u*Math.PI)
+      const scale=r*(1.18+.04*Math.sin(age*2))
+      const px=x*scale*side,py=y*scale
+      const d=i===0?18:3+6*(1-i/106)
+      ctx.globalAlpha=strength*(1-i/106)
+      ctx.drawImage(glow,px-d,py-d,d*2,d*2)
+    }
+  }
+  const pulse=interval(age,3.87,5.64,.62)
+  ctx.globalAlpha=pulse
+  ctx.drawImage(amber,-r*.84,r*1.25-13,r*1.68,26)
+  ctx.restore()
+}
+function globeRibbons(r,t){
+  const power=interval(t,12.3,24,2)
+  if(!power||reducedLight.matches)return
+  ctx.save()
+  ctx.translate(width*.5,height*.38)
+  ctx.globalCompositeOperation='lighter'
+  for(const side of [-1,1]){
+    const glow=side>0?amber:iceLight
+    for(let i=0;i<156;i++){
+      const k=i/156
+      const a=(t-12.3)*1.3-k*2.82+side*Math.PI/2
+      const x=1.27*Math.cos(a)
+      const y=.38*Math.sin(a)+.33*side*x
+      const z=Math.sin(a)
+      if(z<0&&x*x+y*y<1)continue
+      const d=i===0?19:2.3+seed(i)*4.3
+      ctx.globalAlpha=power*(1-k)*(.68+.32*z)
+      ctx.drawImage(glow,x*r-d,y*r-d,d*2,d*2)
+      const spread=seed(i+200)*k*22
+      ctx.fillStyle=side>0?'#ffdd92':'#bcfaff'
+      ctx.fillRect(x*r+spread*Math.sin(i),y*r+spread*Math.cos(i),1.3,1.3)
+    }
+  }
+  ctx.restore()
+}
 function memoryHeart(age){
   if(!miniatures.length||age<0||age>11)return
   const gather=smooth(age/3.1),release=smooth((age-7.5)/3.5)
@@ -2701,6 +2919,7 @@ function memoryHeart(age){
   const count=miniatures.length
   const d=r*Math.min(.61,4.88/count)
   ctx.save();ctx.translate(width*.5,height*.401)
+  traceHeart(age-2.5,r)
   for(let i=0;i<count;i++){
     const a=i*circle/count
     const {x:hx,y:hy}=count===1?{x:0,y:0}:heartPath.find(pt=>pt.distance>=i/count*perimeter)
@@ -2755,7 +2974,7 @@ function enterTown(){
   drag=null
   treasure.hidden=true
   townWords.hidden=false
-  townWords.textContent=''
+  typeset(townWords,townWish)
   document.body.classList.add('inTown')
   nextFirework=townStart+2.4
 }
@@ -2795,6 +3014,33 @@ function villageStreet(p,t){
   }
   aurora(t,.31)
 }
+// 从钟楼升起的两束星光各走半条心形轨迹，合拢后碎成烟花。
+function midnightWish(age){
+  const power=interval(age,0,7.6,.85)
+  if(!power||reducedLight.matches)return
+  const r=Math.min(width*.41,height*.235)
+  const y=Math.max(height*.215,r*.93)
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  for(const side of [-1,1]){
+    const sprite=side>0?rose:amber
+    for(let i=0;i<174;i++){
+      const phase=age-i*.019
+      if(phase<=0)break
+      const a=Math.PI*(1-smooth((phase-1.1)/3.1))
+      const [hx,hy]=heartPoint(a)
+      const up=smooth(phase/1.1)
+      const burst=fade((phase-4.2)/2.75)
+      const angle=i*2.4,distance=burst*r*(.37+.75*seed(i))
+      const x=width*.5+side*(hx*r+Math.sin(up*Math.PI)*r*.11+Math.cos(angle)*distance)
+      const v=height*.54*(1-up)+(y+hy*r*.91)*up+distance*Math.sin(angle)+burst*burst*r*.52
+      const d=i===0?18:3+seed(i+114)*6
+      ctx.globalAlpha=power*(1-i/188)*(1-burst)*.82
+      ctx.drawImage(sprite,x-d,v-d,d*2,d*2)
+    }
+  }
+  ctx.restore()
+}
 function visitTown(t){
   const age=t-townStart,p=smooth(age/3.1)
   const r=Math.min(height*.27,width*.386)
@@ -2819,8 +3065,8 @@ function visitTown(t){
     ctx.globalAlpha=1
   }else sky(t)
   snowfallLayer(t,false);snowfallLayer(t,true)
-  const shown=Math.floor(smooth((age-3.2)/7)*townWish.length)
-  townWords.textContent=townWish.slice(0,shown)
+  midnightWish(age-9.6)
+  writeLight(townWords,1.2*fade((age-3.2)/6.7),age)
   townWords.style.opacity=smooth((age-3)/1.2)
   $('townActions').hidden=age<4
 }
@@ -3389,7 +3635,7 @@ function draw(ms){
   starlitPath(t)
   loveFireworks(s,t)
   guideStar(t,s,centerY-s/2,radius)
-  if(globe>.001)crystal(radius,t)
+  if(globe>.001){crystal(radius,t);globeRibbons(radius,closing)}
   if(opening<.4)snowfallLayer(t,true)
   drawTrail(t)
   heldStars(t)
