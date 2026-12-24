@@ -371,39 +371,75 @@ const header=document.querySelector('header')
 const intro=$('intro'),letter=$('letter'),caption=$('caption')
 const defaultLetter='那天路过一棵亮着灯的树。\n停了一会儿，忽然想，\n要是你也能看见就好了。\n后来，我把它搬到了这里。\n还给你下了一场雪。'
 
-song.volume=.36
-let waitingForTap=false
+let waitingForTap=false,bridgeTried=false,playAttempt=0
+function musicPrompt(blocked){
+  waitingForTap=blocked
+  $('firstStar').querySelector('span').textContent=blocked?'点亮星星 · 听音乐':'点亮这颗星'
+}
 function resumeMusic(event){
-  if(!waitingForTap||document.hidden||event.target.closest?.('#music,dialog,input,textarea,select'))return
+  if(!song.src||!song.autoplay||!song.paused||document.hidden||event.target?.closest?.('#music,dialog,input,textarea,select'))return
+  if(!event.isTrusted&&event.type!=='WeixinJSBridgeReady')return
   playMusic()
 }
-for(const event of ['pointerup','touchend','click','keydown','WeixinJSBridgeReady','visibilitychange']){
+for(const event of ['pointerdown','pointerup','touchstart','touchend','click','keydown','WeixinJSBridgeReady','visibilitychange']){
   document.addEventListener(event,resumeMusic,{passive:true,capture:true})
 }
 window.addEventListener('pageshow',resumeMusic)
 song.onplaying=()=>{
-  waitingForTap=false
+  musicPrompt(false)
   $('music').textContent='♫ 暂停音乐'
 }
 function playMusic(){
-  waitingForTap=false
-  song.play().catch(error=>{
-    if(error.name==='AbortError'||!song.paused)return
-    waitingForTap=error.name==='NotAllowedError'
+  const attempt=++playAttempt
+  song.autoplay=true
+  song.play()?.catch(error=>{
+    if(attempt!==playAttempt||!song.paused)return
+    musicPrompt(error.name==='NotAllowedError'||error.name==='AbortError')
     $('music').textContent=waitingForTap?'♫ 开启音乐':'♫ 重新加载音乐'
+    // 微信可能在卡片下载前已发出就绪事件。仅再试一次，不读取或保存网络信息。
+    const bridge=window.WeixinJSBridge
+    if(!waitingForTap||bridgeTried||typeof bridge?.invoke!=='function')return
+    bridgeTried=true
+    try{
+      bridge.invoke('getNetworkType',{},()=>{
+        if(attempt===playAttempt&&song.autoplay&&song.paused&&!document.hidden)playMusic()
+      })
+    }catch(bridgeError){
+      console.warn('微信音乐启动回调不可用，等待触屏',bridgeError.name)
+    }
   })
+}
+function setMusic(track){
+  playAttempt++
+  bridgeTried=false
+  musicPrompt(false)
+  song.autoplay=false
+  song.pause()
+  const src=track==='last-christmas'?'./last-christmas.mp3':
+    typeof track==='string'&&track.startsWith('data:audio/mpeg;base64,')?track:''
+  $('music').hidden=!src
+  if(!src){
+    song.removeAttribute('src')
+    song.load()
+    return
+  }
+  $('music').textContent='♫ 开启音乐'
+  song.volume=.36
+  song.src=src
+  playMusic()
 }
 $('music').onclick=()=>{
   if(song.error){song.load();playMusic()}
   else if(song.paused)playMusic()
   else{
-    waitingForTap=false
+    playAttempt++
+    musicPrompt(false)
     song.autoplay=false
     song.pause()
     $('music').textContent='♫ 继续播放'
   }
 }
-function playCard(card){
+function playCard(card,keepMusic=false){
   meteorAt=lanternAt=waveAt=starAt=-20
   trail.length=0
   wishTime=Infinity
@@ -441,19 +477,9 @@ function playCard(card){
   typeset(farewell.querySelector('p'),(card.to?card.to+'，':'')+'圣诞快乐。')
   $('dedication').textContent=card.to?'致 '+card.to:'For You'
   letter.querySelector('address').textContent=card.from?'— '+card.from:'Merry Christmas ♡'
-  waitingForTap=false
-  song.pause()
-  song.removeAttribute('src')
-  song.load()
-  const hasSong=card.music==='last-christmas'||(typeof card.music==='string'&&card.music.startsWith('data:audio/mpeg;base64,'))
-  $('music').hidden=!hasSong
-  song.autoplay=hasSong
-  song.volume=.36
+  if(!keepMusic)setMusic(card.music)
+  else if(song.autoplay&&song.paused)playMusic()
   previousClosing=-100
-  if(hasSong){
-    song.src=card.music==='last-christmas'?'./last-christmas.mp3':card.music
-    playMusic()
-  }
   zoom=1
   playing=true
   clockTime=0
@@ -1519,6 +1545,17 @@ function overture(time,h,tip){
   ctx.restore()
 }
 
+// 制作页将配乐写在 JSON 首字段，确认后即可与照片并行加载。
+async function startsWithChorus(response){
+  if(!response.body?.getReader||!window.TextDecoder)return false
+  const reader=response.clone().body.getReader()
+  try{
+    const {value}=await reader.read()
+    return !!value&&/^\s*\{\s*"music"\s*:\s*"last-christmas"\s*,/.test(new TextDecoder().decode(value.subarray(0,128)))
+  }finally{
+    reader.cancel().catch(error=>console.warn('贺卡预读流关闭失败',error.name))
+  }
+}
 async function waitForCard(path,method,notify){
   const start=Date.now()
   let status=0
@@ -1532,10 +1569,12 @@ async function waitForCard(path,method,notify){
       if(response.ok){
         if(method==='HEAD')return true
         notify('正在加载照片，请稍候…')
+        if(await startsWithChorus(response))setMusic('last-christmas')
         return await response.json()
       }
       if(status!==404&&status!==429&&status<500)break
     }catch(error){
+      if(method==='GET')setMusic('')
       if(error instanceof SyntaxError)throw Error('贺卡内容无法读取，请检查链接')
       status=0
     }finally{clearTimeout(timer)}
@@ -1563,9 +1602,10 @@ async function loadCard(){
   try{
     if(!/^[a-f0-9]{24}$/.test(id))throw Error('地址不完整')
     const card=await waitForCard('./cards/'+id+'.json','GET',notify)
-    playCard(card)
+    playCard(card,card.music==='last-christmas'&&song.getAttribute('src')==='./last-christmas.mp3')
     notice.hidden=true
   }catch(error){
+    setMusic('')
     notify(error.message)
     $('retry').hidden=false
     $('retry').onclick=loadCard
