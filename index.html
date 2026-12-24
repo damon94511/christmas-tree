@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星夜圣诞树 · Merry Christmas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 63%,#104440 0,#08212b 33%,#030b17 72%);color:#ffe5ab;font:14px Georgia,"Songti SC",serif;height:100dvh;overflow:hidden;text-align:center}
+canvas{position:absolute;inset:0;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header,footer{position:absolute;width:100%;pointer-events:none}
+header{top:5%}
+small{letter-spacing:5px;font-size:11px}
+h1{font:italic 500 min(11vw,8vh,86px)/1.13 Georgia,serif;margin:1vh 0;text-shadow:0 0 32px #ffa93955}
+p{letter-spacing:2px;line-height:1.7;margin:0 auto;max-width:92%;overflow-wrap:anywhere;font-size:clamp(13px,1.8vh,18px);color:#fff2dc}
+footer{bottom:max(3%,env(safe-area-inset-bottom))}
+nav,button,input,dialog{border:1px solid #efce8a52;border-radius:30px;color:inherit;background:#061723cc;font:inherit}
+nav{display:inline-flex;align-items:center;padding:5px;pointer-events:auto;backdrop-filter:blur(12px)}
+button{padding:11px 15px;cursor:pointer;background:transparent;border-color:transparent}
+button:hover{background:#ffda8e20}
+.gold{color:#312315;background:linear-gradient(120deg,#fff0c3,#e7b768)}
+#hint{display:block;color:#ceded9;letter-spacing:2px;font-size:12px;margin-bottom:14px}
+dialog{padding:25px;width:min(92%,380px);background:#09212a;text-align:left}
+dialog::backdrop{background:#010814aa;backdrop-filter:blur(6px)}
+h2{font-weight:400;margin:0 0 20px}
+input{width:100%;padding:12px;margin:8px 0 16px;border-radius:10px}
+#close{float:right;padding:0 6px;font-size:24px}
+#status{display:block;margin-top:10px}
+@media(max-width:400px){button{padding:10px;font-size:13px}}
+@media(max-height:520px){small,#hint{display:none}header{top:1%}button{padding:6px 12px}}
+</style>
+<canvas aria-label="互动圣诞树"></canvas>
+<header><small>✦　 25 DECEMBER　 ✦</small><h1>Merry Christmas</h1><p id="wish"></p></header>
+<footer><span id="hint">拖动旋转 · 轻点树梢，让星光散开</span>
+<nav><button id="burst">✧ 绽放</button><button id="tone">换色</button><button id="album">照片</button><button class="gold" id="edit">写祝福 ↗</button></nav></footer>
+<input hidden id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+<dialog id="card">
+<button id="close" aria-label="关闭">×</button><h2>寄一棵圣诞树</h2>
+<label>写给对方的话<input id="message" maxlength="32"></label>
+<button class="gold" id="share">复制祝福链接</button><button id="preview">预览</button>
+<output id="status">链接包含祝福和配色，照片仅本次在本机展示。</output>
+<input hidden readonly id="link">
+</dialog>
+<script>
+const $ = id => document.getElementById(id)
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d')
+const params = new URLSearchParams(location.hash.slice(1))
+const palettes = [
+  ['#08675c','#20b689','#a9ffcd','#ffcb60','#ff4851'],
+  ['#345699','#6cbeff','#defaff','#ffffff','#a089ff'],
+  ['#893567','#e07193','#ffd0cc','#ffcd77','#ff5178']
+]
+let theme = [1,2].includes(+params.get('c')) ? +params.get('c') : 0
+const greeting = '愿你有雪可赏，有人可念，岁岁平安'
+$('wish').textContent = params.get('w')?.slice(0,32) || greeting
+$('edit').onclick = () => {
+  $('message').value = $('wish').textContent
+  $('link').hidden = true
+  $('status').textContent = '链接包含祝福和配色，照片仅本次在本机展示。'
+  $('card').showModal()
+}
+$('close').onclick = () => $('card').close()
+function updateWish(){
+  $('wish').textContent = $('message').value.trim() || greeting
+  const url = new URL('https://damon94511.github.io/christmas-tree/')
+  url.hash = new URLSearchParams({w:$('wish').textContent,c:theme})
+  return url.href
+}
+$('preview').onclick = () => { updateWish(); $('card').close() }
+$('share').onclick = async () => {
+  const url = updateWish()
+  try {
+    await navigator.clipboard.writeText(url)
+    $('status').textContent = '已复制，发给想祝福的人吧！'
+  } catch {
+    $('status').textContent = '请手动复制下方链接'
+    $('link').hidden = false
+    $('link').value = url
+    $('link').select()
+  }
+}
+let width,height,size,topY,angle=0,zoom=1,spread=0,open=false,drag
+function resize(){
+  width=innerWidth
+  height=innerHeight
+  size=Math.min(width*1.04,height*.48)
+  topY=height*.54-size*.5
+  const ratio=Math.min(devicePixelRatio,2)
+  canvas.width=width*ratio
+  canvas.height=height*ratio
+  canvas.style.width=width+'px'
+  canvas.style.height=height+'px'
+  ctx.setTransform(ratio,0,0,ratio,0,0)
+}
+resize()
+window.onresize=resize
+const random=Math.random, circle=Math.PI*2
+const snow=Array.from({length:480},()=>[random(),random(),random()**3])
+const points=[]
+const ground=Array.from({length:570},()=>[random()*circle,.16+.31*Math.sqrt(random()),random()*7+3])
+function addPoint(y,r,a,color,radius){
+  points.push({y,r,a,color,radius,phase:random()*circle,fly:random()*.85+.15})
+}
+for(let i=0;i<8200;i++){
+  const y=Math.sqrt(random()), a=random()*circle
+  const fringe=(y*8+.12*Math.sin(a*7)+.06*Math.sin(a*17))%1
+  const r=(.035+y*.36)*(.72+.28*fringe)*Math.sqrt(random())
+  addPoint(y,r,a,Math.floor(random()**2*3),.001+random()*.0029)
+}
+for(let i=0;i<1550;i++){
+  const y=i/1600
+  addPoint(y+random()*.013,.026+.36*y+random()*.016,y*circle*5.3,3,i%12?.0018:.005)
+}
+for(let i=0;i<210;i++){
+  const y=Math.sqrt(random())*.95
+  addPoint(y,.03+y*.327,random()*circle,i%3?3:4,.004+random()*.008)
+}
+function glow(color){
+  const sprite=document.createElement('canvas')
+  sprite.width=sprite.height=96
+  const brush=sprite.getContext('2d'), gradient=brush.createRadialGradient(48,48,0,48,48,48)
+  for(const [stop,hex] of [[0,'#ffffff'],[.11,color],[.24,color+'77'],[.55,color+'22'],[1,color+'00']]) gradient.addColorStop(stop,hex)
+  brush.fillStyle=gradient
+  brush.fillRect(0,0,96,96)
+  return sprite
+}
+let lights
+function setLights(){lights=palettes[theme].map(glow)}
+setLights()
+$('tone').onclick=()=>{theme=(theme+1)%palettes.length;setLights()}
+function toggle(){
+  open=!open
+  $('burst').textContent=open?'✦ 聚合':'✧ 绽放'
+  $('hint').textContent=open?'轻点画面，重新点亮圣诞树':'拖动旋转 · 轻点树梢，让星光散开'
+}
+$('burst').onclick=toggle
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId)
+  drag={x:e.clientX,y:e.clientY,angle}
+}
+canvas.onpointermove=e=>{if(drag)angle=drag.angle+(e.clientX-drag.x)*.01}
+canvas.onpointerup=e=>{
+  if(drag && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)toggle()
+  drag=null
+}
+canvas.onpointercancel=()=>drag=null
+canvas.onwheel=e=>zoom=Math.max(.65,Math.min(1.22,zoom-e.deltaY*.001))
+let photos=[]
+$('album').onclick=()=>$('files').click()
+$('files').onchange=async e=>{
+  const selected=Array.from(e.target.files).slice(0,6)
+  if(!selected.length)return
+  const frames=[]
+  for(const file of selected){
+    try{
+      const photo=await createImageBitmap(file)
+      const side=Math.min(photo.width,photo.height)
+      const frame=document.createElement('canvas')
+      frame.width=frame.height=320
+      frame.getContext('2d').drawImage(photo,(photo.width-side)/2,(photo.height-side)/2,side,side,0,0,320,320)
+      photo.close()
+      frames.push(frame)
+    }catch{alert('无法读取照片：'+file.name)}
+  }
+  photos=frames
+  e.target.value=''
+  if(photos.length&&!open)toggle()
+}
+function drawStar(s){
+  ctx.drawImage(lights[3],-s*.19,-s*.19,s*.38,s*.38)
+  ctx.beginPath()
+  for(let i=0;i<10;i++){
+    const a=i*circle/10, r=s*(i%2?.022:.052)
+    ctx.lineTo(Math.sin(a)*r,-Math.cos(a)*r)
+  }
+  ctx.fillStyle='#ffdf82'
+  ctx.fill()
+  ctx.strokeStyle='#fff9d8'
+  ctx.stroke()
+}
+let previous=0
+function draw(ms){
+  const t=ms/1000,dt=Math.min(.05,t-previous)
+  previous=t
+  if(!drag)angle+=dt*.23
+  spread+=(Number(open)-spread)*(1-Math.exp(-dt*4))
+  ctx.clearRect(0,0,width,height)
+  ctx.fillStyle='#e2f6ff'
+  for(const [x,y,k] of snow){
+    ctx.globalAlpha=.18+k*.65
+    ctx.fillRect(x*width+12*Math.sin(t*.4+y*40),(y*height+t*(3+25*k))%height,1+k*2,1+k*2)
+  }
+  ctx.save()
+  const s=size*zoom
+  ctx.translate(width/2,topY+(size-s)/2)
+  ctx.globalCompositeOperation='lighter'
+  for(const p of points){
+    const a=angle+p.a, depth=Math.cos(a), r=p.r+spread*p.fly
+    const x=Math.sin(a)*r*s,y=(p.y+depth*r*.16+spread*.33*Math.sin(p.phase+t*.3))*s
+    ctx.globalAlpha=(.66+.33*depth)*(.75+.25*Math.sin(t*2+p.phase))
+    if(p.color<3){
+      ctx.fillStyle=palettes[theme][p.color]
+      ctx.fillRect(x,y,s*p.radius,s*p.radius)
+    }else{
+      const d=s*p.radius*5
+      ctx.drawImage(lights[p.color],x-d,y-d,d*2,d*2)
+    }
+  }
+  ctx.globalAlpha=1-spread
+  for(const [start,radius,d] of ground){
+    const a=start+angle,r=s*radius
+    ctx.drawImage(lights[3],Math.cos(a)*r-d/2,s*1.02+Math.sin(a)*r*.16-d/2,d,d)
+  }
+  drawStar(s)
+  ctx.restore()
+  ctx.globalAlpha=spread
+  photos.forEach((photo,i)=>{
+    const col=i%3,row=Math.floor(i/3),d=size*.25
+    const x=width/2+(col-(Math.min(3,photos.length-row*3)-1)/2)*d*1.2
+    const y=height*.55+(row-(photos.length>3?.5:0))*d*1.35
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.rotate(.07*Math.sin(t+i))
+    ctx.fillStyle='#fff6e3'
+    ctx.fillRect(-d*.54,-d*.54,d*1.08,d*1.16)
+    ctx.drawImage(photo,-d/2,-d/2,d,d)
+    ctx.restore()
+  })
+  requestAnimationFrame(draw)
+}
+requestAnimationFrame(draw)
+</script>
+</html>
