@@ -114,7 +114,7 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
 #caption span{--lit:clamp(0,(var(--reveal) - var(--at))*5,1);opacity:var(--lit);text-shadow:0 0 calc(14px * (1 - var(--lit))) #ffbe63,0 2px 6px #020312}
 @media(min-aspect-ratio:6/5) and (min-width:700px){#caption{top:77%;font-size:clamp(16px,3vh,26px)}}
 @media(max-height:680px){#caption{font-size:15px;line-height:1.4}#caption i{font-size:12px;margin-bottom:4px}#slide{top:36%;max-height:46vh}#caption{top:63%}}
-#slide{border:4px solid #fff7e6;border-bottom-width:13px;box-shadow:0 22px 55px #000b,0 0 36px #ffd78035;border-radius:3px}
+#slide{border:4px solid #fff7e6;border-bottom-width:13px;box-shadow:0 2px 0 #e6cfac,0 4px 0 #846346,0 22px 55px #000b,0 0 24px -8px var(--rim,#ffd780);border-radius:3px}
 #letter article{white-space:pre-line}
 #letter article span{transition:text-shadow .3s}
 #letter article.emphasis{font-size:clamp(29px,4vw,62px);color:#ffe2ac;letter-spacing:.16em;text-shadow:0 0 36px #ffaa4b9c}
@@ -497,6 +497,168 @@ function sparkle(x,y){
     motion.onfinish=()=>star.remove()
   }
 }
+const photoColors=['#ffbc53','#77deff','#ff789d','#ff934a','#b099ff']
+const photoGlows=photoColors.map(glow)
+let photoProgress=0,photoLight=0
+function moveFrame(index,progress,move,shift){
+  const side=index%2?1:-1
+  const turn=progress*2-1
+  const depth=Math.abs(move)
+  let x=0,y=0,tilt=0,yaw=0,roll=0
+  switch(index%5){
+    case 0:
+      x=side*move*44
+      yaw=side*(move*58+turn*7)
+      roll=side*(2+move*6)
+      break
+    case 1:
+      y=-move*38+Math.sin(progress*circle)*1.2
+      tilt=move*46
+      roll=side*(move*12+turn*3)
+      break
+    case 2:
+      roll=side*(move*23+turn*3)
+      x=move*18
+      y=depth*13
+      yaw=-turn*8
+      break
+    case 3:
+      y=move*42-turn*3
+      yaw=Math.sin(progress*circle)*8
+      roll=side*(3+move*7)
+      break
+    case 4:
+      tilt=move*25
+      yaw=-move*32
+      roll=side*(move*32+turn*2)
+  }
+  const z=14*turn-depth*(index%5===4?950:240)
+  slide.style.transform='translate(-50%,-50%) perspective(930px) translate3d('+shift+'px,0,'+z+'px) translate('+x+'%,'+y+'%) rotateX('+tilt+'deg) rotateY('+(yaw+shift*.12)+'deg) rotateZ('+(roll+shift*.03)+'deg)'
+}
+function photoScene(){
+  if(photoIndex<0||photoLight<=0)return
+  const mode=photoIndex%5
+  const p=photoProgress
+  const r=Math.min(width*.45,height*.39)
+  const cy=height*(height<=680?.36:width>=700&&width/height>=1.2?.43:.39)
+  const phase=p*circle+(photoIndex*.71)
+  const sprite=photoGlows[mode]
+  ctx.save()
+  ctx.translate(width/2+(drag?.photo?drag.shift*.27:0),cy)
+  ctx.globalCompositeOperation='lighter'
+  ctx.globalAlpha=photoLight*.55
+  ctx.drawImage(sprite,-2.6*r,-2.6*r,5.2*r,5.2*r)
+  ctx.globalAlpha=photoLight
+  if(mode===0)goldOrbits(r,phase)
+  if(mode===1)iceHalo(r,phase)
+  if(mode===2)roseSky(r,phase)
+  if(mode===3)lanternSky(r,phase,p)
+  if(mode===4)starTunnel(r,phase,p)
+  ctx.restore()
+}
+function goldOrbits(r,phase){
+  for(let j=0;j<3;j++){
+    ctx.save()
+    ctx.rotate((j-1)*.65+phase*.08)
+    const rx=r*(1.13+j*.13),ry=r*(.7+.18*Math.cos(phase+j))
+    ctx.strokeStyle='#ffd99477';ctx.lineWidth=1
+    ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,circle);ctx.stroke()
+    for(let i=0;i<135;i++){
+      const a=phase*(1+j*.26)+i*2.4
+      const d=(i%31===0?17:2+i%6)*(1+.44*Math.cos(a))
+      const x=rx*Math.cos(a),y=ry*Math.sin(a)
+      ctx.drawImage(amber,x-d,y-d,2*d,2*d)
+    }
+    ctx.restore()
+  }
+}
+function iceHalo(r,phase){
+  ctx.save()
+  ctx.rotate(phase*.19)
+  ctx.strokeStyle='#aff3ff73'
+  for(let i=0;i<12;i++){
+    ctx.rotate(circle/12)
+    const distance=r*(1.01+.07*Math.cos(phase*2+i))
+    const d=r*(i%2?.066:.121)
+    ctx.beginPath();ctx.moveTo(-r*.26,-r*.94);ctx.lineTo(0,-distance);ctx.lineTo(r*.26,-r*.94);ctx.stroke()
+    ctx.drawImage(frost,-d*2,-distance-d*2,d*4,d*4)
+    ctx.drawImage(crystals[i%3],-d,-distance-d,d*2,d*2)
+  }
+  ctx.restore()
+  for(let i=0;i<52;i++){
+    const depth=(i*.613+photoProgress)%1
+    const x=r*1.7*Math.sin(i*4+phase*.13)
+    const y=r*(depth*3.1-1.55)
+    const d=(i%7+3)*Math.sin(Math.PI*depth)
+    ctx.drawImage(frost,x-d,y-d,d*2,d*2)
+  }
+}
+function roseSky(r,phase){
+  ctx.save()
+  ctx.scale(1,1.31)
+  for(let i=0;i<490;i++){
+    const a=circle*i/490
+    const size=r*(1+.04*Math.sin(phase*2))*(1+.08*Math.sin(i*17+phase))
+    const x=size*Math.sin(a)**3
+    const y=-size*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16
+    const d=2+Math.pow(.5+.5*Math.sin(phase*2+a*7+i*.3),5)*13
+    ctx.drawImage(i%5?rose:amber,x-d,y-d,d*2,d*2)
+  }
+  ctx.restore()
+  const edge=Math.min(width*.44,r*1.05)
+  for(let i=0;i<6;i++){
+    const a=phase+i*1.8
+    ctx.save()
+    ctx.translate((i%2?1:-1)*(edge+6*Math.sin(a)),r*(.81*Math.cos(i*2.4)+.12*Math.sin(a)))
+    const d=7+3*Math.cos(a)
+    ctx.scale(d,d)
+    ctx.rotate(.22*Math.sin(a))
+    ctx.drawImage(rose,-3,-3,6,6)
+    drawHeart(i%2?'#ffb2c9':'#ffd1ad')
+    ctx.restore()
+  }
+  for(let i=0;i<37;i++){
+    const a=phase*.58+i*3.1
+    const x=Math.sin(i*51.2)*r*1.7+22*Math.sin(a)
+    const y=((i*.677+photoProgress*.81)%1-.5)*height*1.34
+    ctx.fillStyle=i%3?'#ff759796':'#ffdab3a0'
+    ctx.beginPath();ctx.ellipse(x,y,2+2*Math.cos(a),4+i%6,a,0,circle);ctx.fill()
+  }
+}
+function lanternSky(r,phase,p){
+  ctx.save()
+  ctx.globalCompositeOperation='source-over'
+  ctx.translate(0,r*.35)
+  for(let i=0;i<25;i++){
+    const u=(i*.618+p*.59)%1
+    const x=(i%2?1:-1)*r*(.72+.63*Math.sin(i*81)**2)+Math.sin(phase+i)*15
+    const y=(.48-u)*height*1.42
+    const d=(5+i%12)*Math.sin(u*Math.PI)
+    if(d<.1)continue
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.rotate(Math.sin(phase+i)*.16)
+    ctx.scale(d,d)
+    drawLantern()
+    ctx.restore()
+  }
+  ctx.restore()
+}
+function starTunnel(r,phase,p){
+  ctx.lineWidth=1.3
+  for(let i=0;i<320;i++){
+    const z=(i*.397+Math.sin(i*47)*.086+1+p*.8)%1
+    const a=i*2.4+phase*.075
+    const dist=r*.34/(1.02-z)
+    if(dist>Math.max(width,height))continue
+    const x=Math.cos(a)*dist,y=Math.sin(a)*dist
+    const d=2+z**4*16
+    const length=1-.17*z**3
+    ctx.strokeStyle=i%3?'#b094fa73':'#bdf2ff77'
+    ctx.beginPath();ctx.moveTo(x*length,y*length);ctx.lineTo(x,y);ctx.stroke()
+    ctx.drawImage(i%3?photoGlows[4]:frost,x-d,y-d,d*2,d*2)
+  }
+}
 function showPhoto(time){
   if(time<photoStart||time>=photoTimes[photos.length]){
     album.hidden=true
@@ -508,6 +670,7 @@ function showPhoto(time){
   if(index!==photoIndex){
     photoIndex=index
     slide.src=photos[index]
+    slide.style.setProperty('--rim',photoColors[index%5])
     prepareCaption(index)
     album.hidden=false
     $('previousPhoto').disabled=index===0
@@ -525,10 +688,11 @@ function showPhoto(time){
   caption.style.opacity=held?1:light
   caption.style.setProperty('--reveal',held?1.2:1.2*fade((age-.32)/(1.55+(period-4.5)*.45)))
   caption.firstChild.style.transform='scale('+(.75+.25*light+.08*Math.sin(age*2))+')'
-  const direction=index%2?1:-1
+  photoProgress=progress
+  photoLight=held?1:interval(age,0,period,.52)
   const move=held?0:smooth(1-age/.88)-smooth(1-(period-age)/.82)
   const shift=drag?.photo?drag.shift:0
-  slide.style.transform='translate('+(-50+move*direction*30)+'%,-50%) translateX('+shift+'px) perspective(850px) rotateY('+(move*direction*25)+'deg) rotate('+(direction*(2+move*5)+shift*.035)+'deg) scale('+(0.95+progress*.08-.13*Math.abs(move))+')'
+  moveFrame(index,progress,move,shift)
   caption.style.transform='translate(-50%,'+((1-light)*12)+'px)'
 }
 function timeline(t){
@@ -1071,7 +1235,7 @@ function sky(t){
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+140,y-70);ctx.stroke()
     ctx.drawImage(lights[3],x-10,y-10,20,20)
   }
-  if(t>nextFirework && opening<.1 && !confession){
+  if(t>nextFirework && opening<.1 && !confession && photoIndex<0){
     nextFirework=t+(finale>.2?.55:3+random()*3)
     const right=random()>.5
     fire(width*(right?.84:.16),height*((right?.42:.22)+random()*.22),t)
@@ -1292,6 +1456,12 @@ function snowFriend(t,alpha){
   ctx.restore()
   if(age<4.5)floatingHearts(x,y-r*2.52,r,age,alpha)
 }
+function drawHeart(color){
+  ctx.fillStyle=color
+  ctx.beginPath();ctx.moveTo(0,.86)
+  ctx.bezierCurveTo(-2,-.52,-.6,-1.5,0,-.52)
+  ctx.bezierCurveTo(.6,-1.5,2,-.52,0,.86);ctx.fill()
+}
 function floatingHearts(x,y,r,age,alpha){
   ctx.save()
   for(let i=0;i<9;i++){
@@ -1303,10 +1473,7 @@ function floatingHearts(x,y,r,age,alpha){
     ctx.translate(x+r*(.6+.81*Math.sin(i*2.4+u*3)),y-r*4*u)
     ctx.scale(d,d)
     ctx.drawImage(rose,-3,-3,6,6)
-    ctx.fillStyle=i%2?'#ffe5ac':'#ff94a2'
-    ctx.beginPath();ctx.moveTo(0,.86)
-    ctx.bezierCurveTo(-2,-.52,-.6,-1.5,0,-.52)
-    ctx.bezierCurveTo(.6,-1.5,2,-.52,0,.86);ctx.fill()
+    drawHeart(i%2?'#ffe5ac':'#ff94a2')
     ctx.restore()
   }
   ctx.restore()
@@ -1367,6 +1534,15 @@ function meteorShower(t,alpha){
   }
   ctx.restore()
 }
+function drawLantern(){
+  ctx.drawImage(amber,-4,-4,8,8)
+  const paper=ctx.createLinearGradient(0,-1,0,1)
+  paper.addColorStop(0,'#d13a25');paper.addColorStop(.65,'#ff9d32');paper.addColorStop(1,'#fff7b6')
+  ctx.fillStyle=paper
+  ctx.beginPath();ctx.moveTo(-.54,.87);ctx.lineTo(-.75,-.67)
+  ctx.quadraticCurveTo(0,-1.13,.75,-.67);ctx.lineTo(.54,.87);ctx.closePath();ctx.fill()
+  ctx.fillStyle='#fff3bc';ctx.beginPath();ctx.ellipse(0,.85,.54,.16,0,0,circle);ctx.fill()
+}
 function wishLanterns(t,alpha){
   const age=t-lanternAt
   if(!villageTarget||age>12)return
@@ -1381,13 +1557,7 @@ function wishLanterns(t,alpha){
     ctx.globalAlpha=alpha*interval(u,0,1,.13)
     ctx.translate(x,y);ctx.rotate(.14*Math.sin(t*1.8+i))
     ctx.scale(d,d)
-    ctx.drawImage(amber,-4,-4,8,8)
-    const paper=ctx.createLinearGradient(0,-1,0,1)
-    paper.addColorStop(0,'#d13a25');paper.addColorStop(.65,'#ff9d32');paper.addColorStop(1,'#fff7b6')
-    ctx.fillStyle=paper
-    ctx.beginPath();ctx.moveTo(-.54,.87);ctx.lineTo(-.75,-.67)
-    ctx.quadraticCurveTo(0,-1.13,.75,-.67);ctx.lineTo(.54,.87);ctx.closePath();ctx.fill()
-    ctx.fillStyle='#fff3bc';ctx.beginPath();ctx.ellipse(0,.85,.54,.16,0,0,circle);ctx.fill()
+    drawLantern()
     ctx.restore()
   }
   ctx.restore()
@@ -1865,7 +2035,8 @@ function draw(ms){
   if(globe>.01&&theme!==0)cycleColors(t,0)
   blendTheme(t)
   if(!drag)angle+=dt*(.2-.1*globe)
-  spread+=(Number(open)-spread)*(1-Math.exp(-dt*4))
+  if(photoIndex>=0)spread=1
+  else spread+=(Number(open)-spread)*(1-Math.exp(-dt*4))
   ctx.globalAlpha=1
   ctx.fillStyle="#040615"
   ctx.fillRect(0,0,width,height)
@@ -1898,8 +2069,9 @@ function draw(ms){
     renderTree(s,t,visible)
     orbit(s,t,true,visible*(1-globe))
   }
-  if(spread>.001)stardust(s,t)
+  if(spread>.001&&photoIndex<0)stardust(s,t)
   ctx.restore()
+  photoScene()
   fly(t)
   const scene=visible*(1-confession)*(1-globe)
   starTarget=scene>.7?{x:width/2,y:centerY-s/2,d:Math.max(28,s*.061)}:null
