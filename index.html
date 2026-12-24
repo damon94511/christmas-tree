@@ -66,16 +66,69 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
   #slide{max-height:61vh;max-width:58vw;top:48%}
 }
 @media(max-aspect-ratio:6/5){header{top:3%}h1{font-size:min(11vw,6vh)}}
+#sleigh,#shade,#mail{position:absolute;pointer-events:none;opacity:0}
+#sleigh{width:clamp(228px,26vw,452px);left:0;top:0;filter:drop-shadow(0 0 5px #ffbf6c66)}
+.foreLeg,.backLeg{transform-origin:40px 47px;animation:gallop .55s ease-in-out infinite alternate}
+.backLeg{animation-direction:alternate-reverse}
+@keyframes gallop{from{transform:rotate(-12deg)}to{transform:rotate(11deg)}}
+#shade{inset:0;background:radial-gradient(ellipse at center,#080d1eaa,#010516dd)}
+#mail{width:min(72vw,350px);aspect-ratio:1.67;left:50%;top:54%;background:#6b1824;box-shadow:0 12px 44px #0006;border-radius:6px}
+#mail div{position:absolute;inset:0}
+#flap{transform-origin:top;clip-path:polygon(0 0,100% 0,50% 66%);background:linear-gradient(#dd4c40,#902236);z-index:2}
+#pocket{background:linear-gradient(30deg,#982132,#d0483a);clip-path:polygon(0 0,50% 57%,100% 0,100% 100%,0 100%);border-radius:6px}
+#mail #seal{inset:54% auto auto 50%;transform:translate(-50%,-50%);width:40px;height:40px;border:2px solid #ffdc85;border-radius:50%;background:#8e1d27;line-height:36px;font-size:21px;z-index:3}
+#letter{background:linear-gradient(135deg,#fff9e9,#faedcf);border-radius:5px;box-shadow:0 22px 72px #020413aa;outline-color:#c1905080}
+#letter:before{content:'✦   D E C E M B E R    2 5   ✦';display:block;text-align:center;font:11px Georgia;color:#ae7943;margin-bottom:18px}
+#letter article{font-family:KaiTi,STKaiti,serif;font-size:clamp(16px,2.2vh,20px);line-height:1.9}
+#letter address{font-family:KaiTi,STKaiti,serif}
+@media(min-aspect-ratio:6/5) and (min-width:700px){header{width:40%}h1{font-size:min(3.7vw,7.5vh)}}
+
 </style>
 <canvas aria-label="互动圣诞树"></canvas>
 <img id="slide" alt="">
 <header><small>✦　 25 DECEMBER　 ✦</small><h1>Merry Christmas</h1><p id="wish"></p></header>
 <div id="intro">✦<em></em></div>
 <div id="caption"></div>
+<svg id="sleigh" viewBox="0 0 540 155" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="velvet" x2="0" y2="1"><stop stop-color="#ff5538"/><stop offset="1" stop-color="#870c2b"/></linearGradient>
+<linearGradient id="fur" x2="0" y2="1"><stop stop-color="#ffcb83"/><stop offset=".6" stop-color="#b96734"/><stop offset="1" stop-color="#713722"/></linearGradient>
+<g id="deer" stroke-linecap="round" stroke-linejoin="round">
+<path d="M20 49L7 64 -8 65M60 51L72 66 89 62" fill="none" stroke="#70331c" stroke-width="7" class="backLeg"/>
+<path d="M20 46Q8 48 3 32Q14 39 22 36C38 26 54 46 65 26L73 16L82 24Q74 37 70 49Q55 66 33 53Q11 62 20 46" fill="url(#fur)"/>
+<path d="M80 24Q70 52 57 54Q69 59 74 47L84 26" fill="#ffe2ac"/>
+<path d="M75 16Q55 13 52 -9M63 10L52 8 46 2M57 3L63 -7M73 10L70 -6 75 -13M68 4L61 -1" fill="none" stroke="#f8c582" stroke-width="3.4"/>
+<path d="M75 15Q78 8 91 17L100 18Q105 28 90 29L74 24Q62 21 62 13Z" fill="url(#fur)"/>
+<path d="M82 28Q102 33 101 22L91 23Z" fill="#fff1d1"/>
+<circle cx="86" cy="18" r="2.1" fill="#160719"/><circle cx="100" cy="20" r="4" fill="#ff3a27"/>
+<path d="M25 46L16 59 -5 72M60 47L79 54 95 45" stroke="#c77a3e" fill="none" stroke-width="7" class="foreLeg"/>
+<path d="M65 25L79 34" stroke="#ba1821" stroke-width="6"/><circle cx="77" cy="35" r="4" fill="#ffe28a"/>
+</g>
+</defs>
+<g fill="none" stroke="#ffe396" stroke-width="2">
+<path d="M99 84Q162 136 258 84Q315 103 379 69Q431 89 497 54"/>
+<path d="M24 140H143Q175 139 168 121Q163 114 157 121M52 121L46 140M124 118L134 140" stroke-width="5"/>
+</g>
+<path d="M15 88Q1 57 45 48L31 35 55 39 53 54Q85 88 54 102Z" fill="#a3371c" stroke="#ffb956" stroke-width="2"/>
+<path d="M55 98Q50 54 86 57Q115 60 116 102Z" fill="url(#velvet)"/>
+<circle cx="85" cy="46" r="20" fill="#ffc39c"/>
+<path d="M60 45Q53 66 85 81Q111 72 106 46Q94 52 85 49L78 55Z" fill="#fff6db"/>
+<path d="M60 36Q42 36 42 50Q42 12 75 12Q93 10 103 37Z" fill="url(#velvet)"/>
+<path d="M59 38Q83 29 103 37" fill="none" stroke="#fff9ed" stroke-width="10" stroke-linecap="round"/>
+<circle cx="42" cy="50" r="7" fill="white"/><circle cx="93" cy="42" r="2"/><circle cx="104" cy="48" r="5" fill="#fb846d"/>
+<path d="M86 74L111 85L132 65" stroke="#ce2131" stroke-width="15" fill="none" stroke-linecap="round"/>
+<circle cx="129" cy="68" r="8" fill="#fff6de"/><circle cx="136" cy="61" r="8" fill="#10534b"/>
+<path d="M7 76Q50 75 62 98L129 98Q137 72 164 80Q144 88 143 110Q139 126 110 126L44 126Q29 122 26 105Z" fill="url(#velvet)" stroke="#ffdc7a" stroke-width="4"/>
+<path d="M71 111H115M53 102L56 109 64 112 56 114 53 122 50 114 42 112 50 109Z" fill="#ffecae" stroke="#ffe398" stroke-width="2"/>
+<use href="#deer" x="184" y="53"/><use href="#deer" x="303" y="38"/><use href="#deer" x="422" y="23"/>
+</svg>
+<div id="shade"></div>
+<div id="mail"><div id="flap"></div><div id="pocket"></div><div id="seal">✦</div></div>
+
 <section id="letter"><strong></strong><article></article><address></address></section>
 <div id="surprise" role="status"></div><footer><span id="hint" role="status"></span><button hidden id="music">♫ 开启音乐</button>
 <nav id="controls"><button id="burst">✧ 绽放</button><button id="tone">换色</button><button id="replay" hidden>重播</button><button class="gold" id="edit" hidden>制作贺卡 ↗</button></nav></footer>
-<audio id="song" src="./christmas.mp3" loop preload="auto"></audio>
+<audio id="song" loop preload="auto"></audio>
 <!-- editor -->
 <script>
 const $ = id => document.getElementById(id)
@@ -94,7 +147,8 @@ let started=0,photos=[],playing=false,story,opening=1,heart=0
 const header=document.querySelector('header')
 const intro=$('intro'),letter=$('letter'),caption=$('caption')
 const defaultLetter='选照片的时候，我又把那些日子过了一遍。\n原来最舍不得删掉的，都是些很普通的瞬间。\n下一个圣诞节，我们再一起拍几张吧。'
-song.volume=.48
+song.src=location.hostname==='127.0.0.1'?'./christmas.mp3':'./christmas.mp3?v=sleigh'
+song.volume=.36
 function playMusic(){
   song.play().then(()=> $('music').textContent='♫ 暂停音乐').catch(error=>{
     $('music').textContent=error.name==='NotAllowedError'?'♫ 点此开启音乐':'音乐无法播放'
@@ -109,6 +163,7 @@ function playCard(card){
   $('controls').hidden=true
   $('hint').textContent=''
   $('wish').textContent=card.wish || greeting
+  transitionAt=-10
   theme=card.theme
   setLights()
   photos=card.photos
@@ -126,21 +181,85 @@ function playCard(card){
   zoom=1
   playing=true
   started=performance.now()/1000
+  nextTheme=started+10
 }
 const fade=value=>Math.max(0,Math.min(1,value))
+const sleigh=$('sleigh'),mail=$('mail'),shade=$('shade')
+const smooth=x=>fade(x)**2*(3-2*fade(x))
+function deliver(seconds,remaining){
+  const arrive=smooth(seconds/1.65), unfold=smooth((seconds-1.6)/1.15)
+  const reveal=smooth((seconds-2.55)/1.75), leave=smooth(remaining/1.5)
+  shade.style.opacity=arrive*leave
+  canvas.style.filter=arrive*leave>0?'blur('+(3*arrive*leave)+'px)':'none'
+  mail.style.opacity=arrive*(1-reveal)
+  mail.style.transform='translate(-50%,'+(-50+(1-arrive)*125+reveal*108)+'%) scale('+(.36+.64*arrive)+') rotate('+((1-arrive)*-16)+'deg)'
+  $('flap').style.transform='perspective(700px) rotateX('+unfold*180+'deg)'
+  $('seal').style.opacity=1-unfold
+  letter.style.opacity=reveal*leave
+  letter.style.transform='translate(-50%,'+(-50+(1-reveal)*50)+'%) scale('+(.63+reveal*.37)+')'
+  letter.style.pointerEvents=reveal*leave>.6?'auto':'none'
+  if(!reveal)letter.scrollTop=0
+}
+function fly(t){
+  const progress=((t-started+16)%20)/11
+  if(progress>1||progress<0){sleigh.style.opacity=0;return}
+  const w=Math.min(452,Math.max(228,width*.26))
+  const x=(width+w)*progress-w
+  const y=height*(width/height>1.2?.37:.235)-height*(width/height>1.2?.095:.066)*Math.sin(progress*Math.PI)+7*Math.sin(t*2.6)
+  sleigh.style.opacity=(1-opening)*(1-heart)*(1-spread)*(1-Number(shade.style.opacity))*.96
+  sleigh.style.transform='translate('+x+'px,'+y+'px) rotate('+(-4+Math.sin(t*2)*2)+'deg)'
+}
+let nextTheme=0,transitionAt=-10,lastStep=-1
+let previousColors
+function cycleColors(t){
+  previousColors=activeColors
+  theme=(theme+1)%palettes.length
+  lastStep=-1
+  transitionAt=t
+  nextTheme=t+8
+}
+function parcel(s,a,j,t){
+  const turn=a*.75+j*1.8+t*.27
+  const x=Math.cos(turn)*s,z=Math.sin(turn)*s
+  const corners=[[x,z],[z,-x],[-x,-z],[-z,x]]
+  const colors=j%3===0?['#691b22','#b82a28','#ea5540']:['#092a21','#16523a','#347450']
+  const band=j%3===0?'#ce9046':'#be954a'
+  function polygon(color,...coords){
+    ctx.fillStyle=color
+    ctx.beginPath()
+    for(let i=0;i<coords.length;i+=2)ctx.lineTo(coords[i],coords[i+1])
+    ctx.closePath();ctx.fill()
+  }
+  const h=s*.67
+  ctx.rotate(Math.sin(j*27+t*.48)*.48)
+  for(let i=0;i<4;i++){
+    const [l,b]=corners[i],[r,d]=corners[(i+1)%4]
+    if(b+d<0)continue
+    const v=b*.38,w=d*.38
+    polygon(colors[b>d?1:0],l,v-h,r,w-h,r,w+h,l,v+h)
+    const m=(l+r)/2,n=(v+w)/2,u=(r-l)*.073,k=(w-v)*.073
+    polygon(band,m-u,n-k-h,m+u,n+k-h,m+u,n+k+h,m-u,n-k+h)
+    polygon('#0003',l,v-h*.68,r,w-h*.68,r,w-h*.56,l,v-h*.56)
+  }
+  polygon(colors[2],...corners.flatMap(([p,q])=>[p,q*.38-h]))
+  for(let i=0;i<2;i++){
+    const [p,q]=corners[i],[r,d]=corners[i+1]
+    const u=(p+r)*.5,k=(q+d)*.19,v=(p-r)*.068,w=(q-d)*.026
+    polygon('#ffdb88',u-v,k-w-h,u+v,k+w-h,-u+v,-k+w-h,-u-v,-k-w-h)
+  }
+}
+
 function timeline(t){
-  const photoStart=photos.length?14:21
+  const photoStart=photos.length?16:23
   const end=photoStart+3.8+photos.length*5.4
-  const duration=end+Math.max(11,(story.letter||defaultLetter).length*.24)+4
+  const duration=end+Math.max(11,(story.letter||defaultLetter).length*.24)+9
   const time=(t-started+duration)%duration
   heart=fade(Math.min(time-end+3.8,end+.5-time))
   const showLetter=fade(Math.min(time-end,duration-time-3))
   opening=1-fade((time-2.3)/2.6)
   intro.style.opacity=fade(Math.min(time*1.6,3.6-time))
   intro.style.transform='translate(-50%,-50%) scale('+(1+Math.min(time,4)*.025)+')'
-  letter.style.opacity=showLetter
-  letter.style.pointerEvents=showLetter>.5?'auto':'none'
-  letter.style.transform='translate(-50%,-50%) perspective(800px) rotateX('+(1-showLetter)*72+'deg)'
+  deliver(time-end,duration-time-3)
   header.style.opacity=(1-opening)*(1-showLetter)*fade(duration-time)
   $('hint').textContent=time>5 && time<photoStart-1?'轻点礼盒拆祝福 · 点夜空放烟花':''
   open=time>photoStart-.9 && time<end+.55
@@ -221,10 +340,28 @@ function glow(color){
   brush.fillRect(0,0,96,96)
   return sprite
 }
-let lights
-function setLights(){lights=palettes[theme].map(glow)}
+let lights,activeColors
+function setLights(colors=palettes[theme]){
+  activeColors=colors
+  lights=colors.map(glow)
+}
+function blendTheme(t){
+  const step=Math.round(smooth((t-transitionAt)/1.5)*24)
+  if(!previousColors||step===lastStep)return
+  lastStep=step
+  const colors=palettes[theme].map((target,i)=>{
+    const hex=[1,3,5].map(offset=>{
+      const from=parseInt(previousColors[i].slice(offset,offset+2),16)
+      const to=parseInt(target.slice(offset,offset+2),16)
+      return Math.round(from+(to-from)*step/24).toString(16).padStart(2,'0')
+    })
+    return '#'+hex.join('')
+  })
+  setLights(colors)
+  if(step===24)previousColors=null
+}
 setLights()
-$('tone').onclick=()=>{theme=(theme+1)%palettes.length;setLights()}
+$('tone').onclick=()=>cycleColors(performance.now()/1000)
 $('replay').onclick=()=>{
   $('replay').hidden=true
   $('burst').textContent='✧ 绽放'
@@ -234,6 +371,7 @@ $('replay').onclick=()=>{
 function toggle(){
   if(story)$('replay').hidden=false
   playing=false
+  deliver(-1,0)
   heart=0
   opening=0
   intro.style.opacity=letter.style.opacity=0
@@ -276,8 +414,8 @@ function winter(){
   brush.scale(canvas.width/width,canvas.height/height)
   const skyColor=brush.createLinearGradient(0,0,0,height)
   skyColor.addColorStop(0,'#030615')
-  skyColor.addColorStop(.55,'#0b1b37')
-  skyColor.addColorStop(.8,'#335270')
+  skyColor.addColorStop(.55,'#080b19')
+  skyColor.addColorStop(.8,'#192a42')
   skyColor.addColorStop(1,'#111527')
   brush.fillStyle=skyColor
   brush.fillRect(0,0,width,height)
@@ -309,7 +447,7 @@ function winter(){
       brush.fill()
     }
   }
-  for(let i=0;i<95;i++){
+  for(let i=0;i<55;i++){
     const x=random()*width,y=(.775+random()*.062)*height
     haze(x,y,3+random()*6,'#ffbd5b')
     brush.fillStyle='#ffdf91';brush.fillRect(x,y,1.8,1.8)
@@ -440,7 +578,7 @@ function foliage(s,alpha){
 }
 function baubles(s,alpha,t){
   ctx.save()
-  const colors=['#df1933','#ffc34b','#048577','#ffcd66','#c42331']
+  const colors=['#cc7c1c','#ffc34b','#b55320','#ffcd66','#ca931e']
   for(const item of ornaments){
     const a=item.a+angle,depth=Math.cos(a)
     if(depth<-.08)continue
@@ -551,6 +689,9 @@ function draw(ms){
   const t=ms/1000,dt=Math.min(.05,t-previous)
   previous=t
   if(playing)timeline(t)
+  if(nextTheme && t>=nextTheme)cycleColors(t)
+  blendTheme(t)
+  fly(t)
   if(!drag)angle+=dt*.23
   spread+=(Number(open)-spread)*(1-Math.exp(-dt*4))
   ctx.globalAlpha=1
@@ -575,7 +716,7 @@ function draw(ms){
   ctx.globalAlpha=1
   if(visible>.01){
     orbit(s,t,false,visible)
-    if(theme!==0)foliage(s,visible*.52)
+    foliage(s,visible*.08)
   }
   ctx.globalCompositeOperation='lighter'
   if(visible>.01){
@@ -595,7 +736,7 @@ function draw(ms){
     }
     ctx.globalAlpha=(p.color<3?.96:1)*(1-opening*.77)*(.66+.33*depth)*(.75+.25*Math.sin(t*2+p.phase))
     if(p.color<3){
-      ctx.fillStyle=p.phase<2.9 && !heart?'#ffdf86':heart>.5?'#ff899b':palettes[theme][p.color]
+      ctx.fillStyle=p.phase<2.9 && !heart?activeColors[2]:heart>.5?'#ff899b':activeColors[p.color]
       ctx.fillRect(x,y,s*p.radius*1.65,s*p.radius*1.65)
     }else{
       const d=s*p.radius*(4.6-2.6*heart)
@@ -604,12 +745,12 @@ function draw(ms){
   }
   ctx.globalAlpha=(1-spread)*(1-opening)
   if(visible>.1){
-    for(let i=0;i<128;i++){
-      const y=.065+i*.0071,a=angle+y*circle*5.3+.25
+    for(let i=0;i<152;i++){
+      const y=.045+i*.0062,a=angle+y*circle*5.3+.25
       if(Math.cos(a)<0)continue
       const r=.049+.36*y,x=Math.sin(a)*r*s,h=(y+.16*r*Math.cos(a))*s
-      const bulb=s*(.0046+.002*Math.sin(t*3+i*.3))
-      ctx.fillStyle=['#ffce7e','#ff393c','#fa9e41','#78ccff'][i%4]
+      const bulb=s*(.0083+.0016*Math.sin(t*3+i*.3))
+      ctx.fillStyle=['#ffd780','#ff5659','#ffd693','#ffe4aa','#78ccff','#ffcf96'][i%6]
       ctx.beginPath();ctx.arc(x,h,bulb,0,circle);ctx.fill()
     }
   }
@@ -623,20 +764,27 @@ function draw(ms){
     baubles(s,visible,t)
     ctx.save()
     ctx.globalAlpha=visible
-    for(let j=0;j<46;j++){
+    for(let j=0;j<76;j++){
       const a=j*2.39996+angle
-      if(Math.cos(a)<0)continue
-      const y=.12+.8*Math.sqrt(j/46),r=.045+.31*y
+      const depth=Math.cos(a)
+      if(depth<0)continue
+      ctx.globalAlpha=visible*fade(depth*5)
+      const y=.067+.91*Math.sqrt(j/76),r=(.027+.34*y)*(.79+.22*Math.cos(j*47))
       ctx.save()
       ctx.translate(Math.sin(a)*r*s,(y+Math.cos(a)*r*.15)*s)
-      ctx.rotate(Math.sin(a*3+t*.5)*.45)
-      gift(0,0,s*(.026+.023*y),['#b11c26','#0d523b','#114938','#a93124'][j%4],'#ffdc82',0)
+      parcel(s*(.012+.014*y),a,j,t)
       ctx.restore()
     }
     ctx.restore()
   }
   presents(s,visible,t)
   orbit(s,t,true,visible)
+  const flash=Math.sin(Math.PI*fade((t-transitionAt)/1.5))
+  if(flash>.01){
+    ctx.globalCompositeOperation='lighter'
+    ctx.globalAlpha=.3*flash
+    ctx.drawImage(lights[3],-s*1.2,-s*.7,s*2.4,s*2.4)
+  }
   ctx.restore()
   requestAnimationFrame(draw)
 }
