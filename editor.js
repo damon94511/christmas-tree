@@ -136,7 +136,7 @@ pictures.onchange=async()=>{
       thumb.src=src
       const row=document.createElement('label')
       const line=document.createElement('input')
-      line.placeholder='这张照片的故事（可选）'
+      line.placeholder='留空自动配暖心寄语'
       line.maxLength=32
       line.oninput=resetResult
       row.append(thumb,line)
