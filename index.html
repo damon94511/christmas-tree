@@ -2648,67 +2648,153 @@ function nameStars(name){
     for(let y=1;y<144;y+=3)for(let x=1;x<mask.width;x+=3){
       if(pixels[(y*mask.width+x)*4+3]>96)dots.push([x-mask.width/2,y-72])
     }
-    const tint=g.createLinearGradient(0,22,0,120)
-    tint.addColorStop(0,'#fff')
-    tint.addColorStop(.4,'#fff6cf')
-    tint.addColorStop(.68,index%2?'#ffadbb':'#ffbf6a')
-    tint.addColorStop(1,'#ffedc6')
+    const tint=g.createLinearGradient(0,26,0,123)
+    for(const [at,color] of [[0,'#fff'],[.32,'#ffe8a1'],[.55,'#ffbf61'],[.68,'#b95d25'],[.83,'#fff3ba'],[1,'#ffbf5b']])tint.addColorStop(at,color)
     g.globalCompositeOperation='source-in'
     g.fillStyle=tint
     g.fillRect(0,0,mask.width,144)
-    return {mask,dots,text}
+    // 只在笔画朝上的边缘覆雪，保留笔画间隙。
+    g.globalCompositeOperation='source-over'
+    for(let x=2;x<mask.width-2;x+=2){
+      for(let y=4;y<134;y++){
+        const p=(y*mask.width+x)*4+3
+        if(pixels[p]<150||pixels[p-4*mask.width]>60)continue
+        g.fillStyle='#f4fbff'
+        g.beginPath()
+        g.arc(x,y-1,1.6+2.2*seed(x+y+index),0,circle)
+        g.fill()
+        y+=14
+      }
+    }
+    return {mask,dots}
   })
+}
+
+// 松针和玻璃球只绘制一次，灯光与铃铛独立运动。
+function evergreen(){
+  const wreath=document.createElement('canvas')
+  wreath.width=1000
+  wreath.height=760
+  const b=wreath.getContext('2d')
+  b.translate(500,380)
+  for(let i=0;i<360;i++){
+    const a=i*circle/360
+    b.save()
+    b.translate(412*Math.sin(a),-277*Math.cos(a))
+    b.rotate(Math.atan2(277*Math.sin(a),412*Math.cos(a))+(seed(i)-.5)*2.25)
+    for(let k=0;k<24;k++){
+      const n=24*i+k
+      b.strokeStyle=['#04251f','#135545','#247158','#42856b','#9ec6ab'][Math.floor(seed(n)*4.13)]
+      b.lineWidth=1+seed(n+6)*2.2
+      b.beginPath()
+      b.moveTo(k*1.7-16,0)
+      b.lineTo(k*1.7+seed(n+3)*24,(k%2?1:-1)*(4+seed(n+2)*19))
+      b.stroke()
+    }
+    b.restore()
+  }
+  for(let i=0;i<42;i++){
+    const a=i*circle/42,r=10+seed(i)*13
+    const offset=20*Math.sin(i*4)
+    const x=(412+offset)*Math.sin(a),y=-(277+offset)*Math.cos(a)
+    if(i%3)b.drawImage(gilded,x-r,y-r,r*2,r*2)
+    else{
+      const red=b.createRadialGradient(x-r*.36,y-r*.53,0,x,y,r)
+      for(const [p,color] of [[0,'#fff6df'],[.2,'#ff4652'],[.57,'#bb081f'],[.87,'#56061c'],[1,'#ff8076']])red.addColorStop(p,color)
+      b.fillStyle=red
+      b.beginPath()
+      b.arc(x,y,r,0,circle)
+      b.fill()
+    }
+  }
+  return wreath
+}
+let pineRing
+function christmasWreath(time,unit){
+  if(time<1.15||time>7.4)return
+  pineRing??=evergreen()
+  const reveal=smooth((time-1.15)/2.12)
+  const opacity=1-smooth((time-5.95)/1.35)
+  ctx.save()
+  ctx.scale(unit/1000,unit/1000)
+  ctx.globalCompositeOperation='source-over'
+  ctx.globalAlpha=opacity
+  ctx.save()
+  ctx.beginPath()
+  ctx.moveTo(0,0)
+  ctx.ellipse(0,0,600,404,0,-Math.PI*(.5+reveal),Math.PI*(reveal-.5))
+  ctx.clip()
+  ctx.drawImage(pineRing,-500,-380)
+  ctx.restore()
+  ctx.globalCompositeOperation='lighter'
+  for(let i=0;i<116;i++){
+    const a=i*circle/116
+    const offset=24*Math.sin(a*18)
+    const x=(412+offset)*Math.sin(a),y=-(277+offset)*Math.cos(a)
+    const age=reveal-Math.min(i,116-i)/58
+    if(age<0)continue
+    const r=23+11*Math.sin(4*time+i*7)+48*Math.max(0,1-age*12)
+    ctx.globalAlpha=opacity*.72
+    ctx.drawImage(i%5?amber:frost,x-r,y-r,r*2,r*2)
+    if(i%7===0){
+      ctx.drawImage(amber,x-r*1.5,y-6,r*3,12)
+      ctx.drawImage(frost,x-6,y-r*1.5,12,r*3)
+    }
+  }
+  ctx.globalCompositeOperation='source-over'
+  for(const side of [-1,1]){
+    ctx.save()
+    ctx.globalAlpha=opacity*smooth((time-3)/.46)
+    ctx.translate(0,251)
+    ctx.rotate(-side*.39+.21*Math.sin(time*5)*Math.exp(-Math.max(0,time-3.3)))
+    ctx.drawImage(trimmings[1],-64,-22,128,128)
+    ctx.restore()
+  }
+  ctx.restore()
 }
 let constellation=[]
 function luminousName(time,unit){
   if(time<1.75||time>7.4||!constellation.length)return
   const count=constellation.length
   const cell=constellation[0].mask.width
-  const scale=Math.min(unit*.19/132,unit*.56/(cell*count))
+  const scale=Math.min(unit*.24/132,unit*.695/(cell*count))
   const out=smooth((time-5.95)/1.35)
   ctx.save()
-  ctx.translate(0,unit*.035)
+  ctx.translate(0,-unit*.005)
   ctx.scale(scale,scale)
-  constellation.forEach(({mask,dots,text},i)=>{
+  constellation.forEach(({mask,dots},i)=>{
     const delay=i/Math.max(count-1,1)
     const age=time-1.8-delay*.97
     if(age<0)return
     const gather=smooth(age/1.36)
     const bright=smooth((age-.94)/.47)*(1-out)
     const beat=interval(time-4.16-delay*1.02,0,.86,.32)
-    const glow=i%2?rose:amber
     ctx.save()
     ctx.translate((i-(count-1)/2)*cell,0)
-    const zoom=1+.068*beat
-    ctx.scale(zoom,zoom)
+    ctx.globalCompositeOperation='source-over'
     ctx.globalAlpha=bright
-    ctx.shadowColor=i%2?'#ff6489':'#ffb146'
-    ctx.shadowBlur=(12+14*beat)*scale
+    ctx.shadowColor='#ffac36'
+    ctx.shadowBlur=(7+7*beat)*scale
     ctx.drawImage(mask,-cell/2,-72)
     ctx.shadowBlur=0
-    if(text==='心'&&beat>.01){
-      ctx.globalAlpha=beat*.76
-      ctx.strokeStyle='#ffbebe'
-      ctx.lineWidth=2.1
-      ctx.beginPath()
-      for(let j=0;j<=96;j++){
-        const [x,y]=heartPoint(j*circle/96)
-        const r=49+21*beat
-        ctx.lineTo(x*r,y*r-10)
-      }
-      ctx.stroke()
-    }
+    ctx.globalCompositeOperation='lighter'
     const front=(time-3.35-delay*.92)*cell-cell*.5
     dots.forEach(([x,y],j)=>{
       const a=j*2.4+time
       const r=(1-gather+out)*unit/scale*(.09+.45*seed(j+i))
       const u=x+r*Math.cos(a),v=y+r*Math.sin(a)
       const flash=Math.max(0,1-Math.abs(front-x)/22)
-      ctx.globalAlpha=fade(age*2.4)*(1-out)*(.82*(1-bright)+.09+.6*flash)
+      ctx.globalAlpha=fade(age*2.4)*(1-out)*(.82*(1-bright)+.03+.56*flash)
       ctx.fillStyle=j%4?'#ffedb4':'#d0faff'
       ctx.fillRect(u-1.4,v-1.4,2.8,2.8)
-      if(j%7===0)ctx.drawImage(glow,u-13,v-13,26,26)
+      if(j%7===0)ctx.drawImage(amber,u-13,v-13,26,26)
     })
+    for(let j=0;j<dots.length;j+=17){
+      const [x,y]=dots[j]
+      const bulb=j%3===0?rose:j%3===1?amber:frost
+      ctx.globalAlpha=bright*(.17+.52*Math.cos(time*3+j)**6)*smooth((front+22-x)/22)
+      ctx.drawImage(bulb,x-13,y-13,26,26)
+    }
     for(let j=0;j<4&&dots.length;j++){
       const [x,y]=dots[Math.floor(seed(j+31*i)*dots.length)]
       ctx.globalAlpha=bright*(.5+.5*Math.sin(time*5+j*7+i*4))**4
@@ -2730,20 +2816,19 @@ function prologue(time){
   ctx.save()
   ctx.translate(width/2,height*.425)
   const pulse=interval(time,1.1,7.45,1.35)
-  const size=unit*(.38+.012*Math.sin(time*3))
+  ctx.translate(0,Math.max(0,unit*.075-height*.032))
   for(let j=0;j<2;j++){
     const sign=j?1:-1
     const gather=smooth((time-.58)/2.35)
     function arc(v){
       const a=v*Math.PI
-      const [x,y]=heartPoint(a)
+      const drift=1-gather+smooth((time-5.9)/1.55)
       const spiral=a*1.52+time*1.2
       const r=unit*(.16+v*.63)
-      const drift=(1-gather)+smooth((time-5.9)/1.55)
-      return [sign*(x*size*(1-drift)+r*Math.sin(spiral)*drift),
-        y*size*.94*(1-drift)+r*Math.cos(spiral)*drift]
+      return [sign*(Math.sin(a)*unit*.412*(1-drift)+r*Math.sin(spiral)*drift),
+        -Math.cos(a)*unit*.277*(1-drift)+r*Math.cos(spiral)*drift]
     }
-    filament(arc,colors[j],time*1.5,.94*(1-smooth((time-6.1)/1.4)),unit*(.021+.055*(1-pulse)))
+    filament(arc,colors[0],time*1.5,(1-smooth((time-6.1)/1.4))*(.95-.83*pulse),unit*(.014+.055*(1-pulse)))
     if(time<2.6){
       ctx.save()
       ctx.globalCompositeOperation='lighter'
@@ -2763,6 +2848,7 @@ function prologue(time){
   const flash=interval(time,1.68,2.98,.57)
   ctx.globalAlpha=flash
   ctx.drawImage(amber,-unit*.83,-height*.235-unit*.038,unit*1.66,unit*.076)
+  christmasWreath(time,unit)
   luminousName(time,unit)
   ctx.restore()
 }
