@@ -57,6 +57,7 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
   h1{font-size:min(4.05vw,8vh);margin:12px 0}
   header small{letter-spacing:4px;font-size:11px}
   header p{margin:0;max-width:88%;font-size:min(1.33vw,19px)}
+  #music{position:static}
   footer{top:5%;right:3%;width:auto;bottom:auto}
   #hint{position:fixed;left:50%;bottom:1.8%;transform:translateX(-50%);padding:7px 18px;background:#041322ab;border-radius:22px}
   #slide{max-height:61vh;max-width:58vw;top:48%}
@@ -170,13 +171,15 @@ const palettes = [
   ['#893567','#e07193','#ffd0cc','#ffcd77','#ff5178']
 ]
 let theme = [1,2].includes(+params.get('c')) ? +params.get('c') : 0
-const greeting = '今天想借圣诞节，偷偷偏心你一次。'
+const greeting = '愿你这个冬天，常有小事值得开心。'
+
 $('wish').textContent = (params.get('w')||'').slice(0,32) || greeting
 const song=$('song'), slide=$('slide')
 let started=0,photos=[],playing=false,story,opening=1,heart=0
 const header=document.querySelector('header')
 const intro=$('intro'),letter=$('letter'),caption=$('caption')
-const defaultLetter='有一件小事，想趁今晚告诉你。\n路过那条挂满灯的小街，我想起了你。\n突然很想知道，和你并肩走过去会是什么感觉。\n我喜欢你。\n这个周末，要不要一起去看灯？'
+const defaultLetter='那天路过一棵亮着灯的树。\n停了一会儿，忽然想，\n要是你也能看见就好了。\n后来，我把它搬到了这里。\n还给你下了一场雪。'
+
 song.volume=.36
 let waitingForTap=false
 function resumeMusic(event){
@@ -214,7 +217,7 @@ function playCard(card){
   intro.firstChild.nodeValue='Merry Christmas'
   intro.querySelector('em').textContent=(card.to?card.to+'，':'')+'今晚的第一颗星，留给你。'
   prepareLines(card)
-  farewell.querySelector('p').textContent=card.to?card.to+'，愿你今晚做个好梦。':'希望下次看灯，身边是你。'
+  farewell.querySelector('p').textContent=card.to?card.to+'，愿你今晚做个好梦。':'愿你今晚，做个有雪的梦。'
   $('dedication').textContent=card.to?'致 '+card.to:'For You'
   letter.querySelector('address').textContent=card.from?'— '+card.from:'Merry Christmas ♡'
   waitingForTap=false
@@ -411,11 +414,11 @@ function timeline(t){
   $('hint').textContent=time>21 && time<35?'轻点礼盒拆祝福 · 点夜空放烟花':''
   let line='',opacity=0
   const lines=[
-    [36,44,'我看见好看的灯，第一反应是拍下来。'],
-    [44,53,'第二反应，是想发给你。'],
-    [lastPhoto,lastPhoto+11,'如果能一起走走，我想挑那条更远的路。'],
-    [lastPhoto+13,letterAt-1,story.to?story.to+'，还有几句话想对你说。':'还有几句话，想对你说。'],
-    [letterEnd+1,letterEnd+12,'想把这场雪，装进一份小小的礼物里。']
+    [36,44,'有些日子，原本平平常常。'],
+    [44,53,'偶尔想起你，就亮了一点。'],
+    [lastPhoto,lastPhoto+11,'冬天的夜很长，刚好够星星慢慢落下来。'],
+    [lastPhoto+13,letterAt-1,story.to?story.to+'，这里藏着一个小故事。':'这棵树，还有一个小故事。'],
+    [letterEnd+1,letterEnd+12,'把今晚的雪，收进一颗水晶球。']
   ]
   for(const [start,end,text] of lines){
     if(time>start&&time<end){line=text;opacity=interval(time,start,end,2)}
@@ -516,7 +519,156 @@ function resize(){
 resize()
 window.onresize=resize
 const random=Math.random, circle=Math.PI*2
-const snow=Array.from({length:480},()=>[random(),random(),random()**3])
+// Lunar texture: NASA Scientific Visualization Studio / Ernie Wright, frame 286.
+// https://svs.gsfc.nasa.gov/5415/
+const moonImage=new Image()
+moonImage.src='./moon.jpg'
+const stars=Array.from({length:460},()=>[random(),random()*.77,random()**3,random()*circle])
+const mist=document.createElement('canvas')
+mist.width=640
+mist.height=144
+const cloud=mist.getContext('2d')
+for(let i=0;i<95;i++){
+  const x=random()*640,y=72+22*Math.sin(x*.017)+random()*20
+  const r=15+random()*53
+  const g=cloud.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,'#96b5e52b')
+  g.addColorStop(1,'#b3cfff00')
+  cloud.fillStyle=g
+  cloud.fillRect(x-r,y-r,2*r,2*r)
+}
+cloud.globalCompositeOperation='destination-in'
+const veil=cloud.createLinearGradient(0,0,640,0)
+veil.addColorStop(0,'transparent')
+veil.addColorStop(.25,'white')
+veil.addColorStop(.72,'white')
+veil.addColorStop(1,'transparent')
+cloud.fillStyle=veil
+cloud.fillRect(0,0,640,144)
+function moonlight(t,alpha){
+  if(alpha<.005)return
+  const portrait=width<height
+  const r=Math.min(width,height)*(portrait?.103:.101)
+  const x=width*(portrait?.817:.791)+r*.075*Math.sin(t*.08)
+  const y=height*(portrait?.256:.285)+r*.13*Math.cos(t*.06)
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.globalAlpha=alpha
+  const halo=ctx.createRadialGradient(0,0,r*.7,0,0,r*4.5)
+  halo.addColorStop(0,'#fff0c6ed')
+  halo.addColorStop(.085,'#ffe6b468')
+  halo.addColorStop(.24,'#a8cff345')
+  halo.addColorStop(.53,'#729be31a')
+  halo.addColorStop(1,'#6987d000')
+  ctx.fillStyle=halo
+  ctx.fillRect(-5*r,-5*r,10*r,10*r)
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(0,0,r,0,circle)
+  ctx.clip()
+  ctx.fillStyle='#fff3d5'
+  ctx.fillRect(-r,-r,2*r,2*r)
+  if(moonImage.naturalWidth){
+    ctx.globalAlpha=alpha*.74
+    ctx.drawImage(moonImage,44,42,644,644,-r,-r,r*2,r*2)
+  }
+  ctx.globalAlpha=alpha
+  const tint=ctx.createLinearGradient(-r,r*.7,r,-r*.8)
+  tint.addColorStop(0,'#7b95c15a')
+  tint.addColorStop(.45,'#ffdf9b29')
+  tint.addColorStop(1,'#fff8da88')
+  ctx.fillStyle=tint
+  ctx.fillRect(-r,-r,r*2,r*2)
+  ctx.restore()
+  ctx.globalAlpha=alpha*.75
+  ctx.drawImage(mist,r*(-3.3+Math.sin(t*.076)),r*.05,r*6.6,r*1.19)
+  ctx.globalAlpha=alpha*.32
+  ctx.drawImage(mist,r*(-3.2+Math.cos(t*.059)),r*.32,r*8.7,r*1.4)
+  ctx.restore()
+}
+function crystalFlake(style){
+  const sprite=document.createElement('canvas')
+  sprite.width=sprite.height=96
+  const brush=sprite.getContext('2d')
+  brush.translate(48,48)
+  brush.lineCap='round'
+  brush.lineJoin='round'
+  brush.strokeStyle='#e6f6ff'
+  brush.shadowColor='#aad9ff'
+  brush.shadowBlur=5
+  brush.lineWidth=style===1?3.5:2.75
+  brush.beginPath()
+  for(let j=0;j<6;j++){
+    brush.rotate(circle/6)
+    brush.moveTo(0,0)
+    brush.lineTo(0,-42)
+    for(let i=0;i<3;i++){
+      const y=14+i*9,w=style===2?10-i:7+i
+      for(const side of [-1,1]){
+        brush.moveTo(0,-y)
+        brush.lineTo(side*w,-y-w*.86)
+        if(style===2&&i===0)brush.lineTo(side*w,-y+w*.25)
+      }
+    }
+    if(style===1){
+      brush.moveTo(0,-17)
+      brush.lineTo(7,-8)
+      brush.lineTo(15,-8.5)
+    }
+  }
+  brush.stroke()
+  return sprite
+}
+const crystals=[0,1,2].map(crystalFlake)
+const frost=glow('#d3ecff')
+const snowfall=Array.from({length:390},(_,i)=>({
+  x:random(),y:random(),phase:random()*circle,depth:random(),kind:i%17
+}))
+function starField(t){
+  ctx.save()
+  ctx.fillStyle='#e5f5ff'
+  for(const [x,y,k,phase] of stars){
+    const d=.45+1.35*k
+    ctx.globalAlpha=(.3+.3*k)*(.75+.25*Math.sin(phase+t*.9))
+    ctx.fillRect(x*width,y*height,d,d)
+    if(k>.91)ctx.drawImage(frost,x*width-5,y*height-5,10,10)
+  }
+  ctx.restore()
+}
+function snowfallLayer(t,front){
+  const count=Math.min(snowfall.length,Math.ceil(120+width*height/4400))
+  const wind=Math.sin(t*.31)*24+Math.sin(t*.12)*45
+  ctx.save()
+  for(let i=0;i<count;i++){
+    const {x,y,phase,depth,kind}=snowfall[i]
+    if((depth>.78)!==front)continue
+    const speed=8+depth*depth*54
+    const px=(x*(width+90)+t*(3+8*depth)+wind*depth+Math.sin(t*.73+phase)*depth*20+width+90)%(width+90)-45
+    const py=(y*(height+80)+t*speed+Math.cos(t*.68+phase)*6)%(height+80)-40
+    const opacity=(.23+depth*.57)*(.81+.19*Math.sin(t+phase))
+    const quiet=1-.58*Math.max(spread,confession,globe)
+    ctx.globalAlpha=opacity*quiet
+    if(kind===0||kind===1&&front){
+      const radius=4+depth*10
+      ctx.save()
+      ctx.translate(px,py)
+      ctx.rotate(t*.37+phase)
+      ctx.scale(.72+.28*Math.sin(t*.63+phase),1)
+      ctx.drawImage(crystals[i%3],-radius,-radius,2*radius,2*radius)
+      ctx.restore()
+    }else if(depth>.94){
+      const r=12+Math.sin(phase)*6
+      ctx.globalAlpha*=.42
+      ctx.drawImage(frost,px-r,py-r,r*2,r*2)
+    }else{
+      const r=.6+depth**3*2.35
+      ctx.fillStyle='#e1f3ff'
+      ctx.beginPath();ctx.arc(px,py,r,0,circle);ctx.fill()
+      if(depth>.65)ctx.drawImage(frost,px-r*4,py-r*4,r*8,r*8)
+    }
+  }
+  ctx.restore()
+}
 const points=[]
 for(let i=0;i<3700;i++){
   const y=.034+.966*random()**.6,a=random()*circle,r=(.007+.304*y)*Math.sqrt(random())
@@ -628,13 +780,40 @@ function winter(){
   }
   haze(width*.5,height*.53,size*.73,'#67401d')
 
-  const horizon=topY+size*.72
-  const ice=brush.createLinearGradient(0,horizon,0,height)
-  ice.addColorStop(0,'#141626');ice.addColorStop(.46,'#49485b');ice.addColorStop(1,'#63657a')
-  brush.fillStyle=ice
-  brush.beginPath()
-  brush.ellipse(width/2,horizon+height*.39,width*.94,height*.39,0,0,circle)
-  brush.fill()
+  const horizon=topY+size*.74
+  haze(width*.78,horizon,size*.59,'#355896')
+  const noise=i=>Math.abs(Math.sin(12.9898*i+32.1)*43758.5453)%1
+  for(let layer=0;layer<3;layer++){
+    const ridge=x=>horizon+size*(.053*layer+.024*Math.sin(x/width*7+layer*2)+.012*Math.cos(x/width*15+layer))
+    const ice=brush.createLinearGradient(0,horizon+layer*.045*size,0,height)
+    ice.addColorStop(0,['#314163','#465a80','#849bbf'][layer])
+    ice.addColorStop(.48,'#45567a')
+    ice.addColorStop(1,'#1c294a')
+    if(layer<2){
+      brush.fillStyle=layer?'#182442':'#253556'
+      for(let i=0;i<260;i++){
+        const x=width*(i+noise(i+layer*260))/260
+        const h=size*(.018+.075*noise(i+45+layer*260))*(.4+Math.abs(x/width-.5)*1.8)*(layer?1:.52)
+        const y=ridge(x)-h
+        brush.beginPath()
+        for(let tier=0;tier<4;tier++){
+          const d=h*(.085+.041*tier),base=y+h*(.42+tier*.21)
+          brush.moveTo(x,y+h*.18*tier)
+          brush.lineTo(x+d,base)
+          brush.lineTo(x-d,base)
+        }
+        brush.fill()
+      }
+    }
+    brush.fillStyle=ice
+    brush.beginPath()
+    brush.moveTo(0,height)
+    for(let x=0;x<width+4;x+=4)brush.lineTo(x,ridge(x))
+    brush.lineTo(width,height)
+    brush.fill()
+  }
+  brush.fillStyle='#e6f3ff66'
+  for(let i=0;i<440;i++)brush.fillRect(width*noise(i),horizon+size*.14+noise(i*1.7)*(height-horizon-size*.14),1.3,1)
   const glowBase=brush.createRadialGradient(width/2,topY+size,0,width/2,topY+size,size*.64)
   glowBase.addColorStop(0,'#fff0cb93');glowBase.addColorStop(.6,'#ffc47a55');glowBase.addColorStop(1,'#ffcc8000')
   brush.fillStyle=glowBase
@@ -675,7 +854,8 @@ const parcels=[
   [-.215,1.06,.119,'#e6ac48','#a31835'],[.214,1.074,.133,'#b61836','#ffe9a0'],
   [.098,1.07,.086,'#fff1c0','#c62f44'],[-.106,1.079,.081,'#087874','#efcd6a']
 ]
-const wishes=['第一颗星，给今天的你。','想请你喝杯热可可。','有些话，见到你就忘了怎么说。','今天也想听你讲讲你的日常。','下一场雪，想和你一起看。','最想收到的礼物，是你的一句好呀。']
+const wishes=['愿你等的车，刚好进站。','愿你手里的热可可，甜度刚好。','愿你今晚听到一首想单曲循环的歌。','愿明早的阳光，晚一点叫醒你。','路过好看的橱窗时，偶尔会想起你。','愿你每次回家，都有一盏暖灯。']
+
 const fireworks=[]
 const hitBoxes=[]
 let selected=-1,openedAt=-10,nextFirework=0
@@ -699,7 +879,8 @@ function sky(t){
   }
   if(t>nextFirework && opening<.1 && !confession){
     nextFirework=t+(finale>.2?.55:3+random()*3)
-    fire(width*(random()>.5?.84:.16),height*(.22+random()*.36),t)
+    const right=random()>.5
+    fire(width*(right?.84:.16),height*((right?.42:.22)+random()*.22),t)
   }
   for(const f of fireworks){
     const age=t-f.start
@@ -1181,34 +1362,12 @@ function draw(ms){
   ctx.globalAlpha=(1-opening)*(1-spread*.97)*(1-.87*confession)*(1-globe)
   ctx.drawImage(backdrop,0,0,width,height)
   ctx.globalAlpha=1
-  aurora(t,Math.min(1,opening*.55+galaxy+.52*confession+globe))
+  aurora(t,Math.min(1,.22+opening*.33+galaxy+.4*confession+globe))
+  starField(t)
   sky(t)
-  ctx.fillStyle='#e2f6ff'
-  for(const [x,y,k] of snow){
-    if(k>.89){
-      const px=x*width+Math.cos(t*.45+x*25)*20,py=(y*height+t*22)%height
-      ctx.globalAlpha=.35+.22*Math.sin(t+x*4)
-      ctx.drawImage(lights[3],px-11,py-11,22,22)
-      ctx.fillRect(px-4,py,8,.8);ctx.fillRect(px,py-4,.8,8)
-      continue
-    }
-    ctx.globalAlpha=.18+k*.65
-    ctx.fillRect(x*width+12*Math.sin(t*.4+y*40),(y*height+t*(3+25*k))%height,1+k*2,1+k*2)
-  }
+  moonlight(t,(1-opening)*(1-spread)*(1-confession)*(1-globe))
+  snowfallLayer(t,false)
   if(opening>.001)overture(clockTime)
-  if(flight>0&&flight<1){
-    ctx.save()
-    const light=interval(flight,0,1,.17)
-    const mx=width*.793,my=height*(width>height?.268:.247),radius=Math.min(width,height)*.097
-    ctx.globalAlpha=light*.66
-    ctx.drawImage(amber,mx-4*radius,my-4*radius,radius*8,radius*8)
-    const moon=ctx.createRadialGradient(mx-radius*.18,my-radius*.24,0,mx,my,radius)
-    moon.addColorStop(0,'#fffdf0');moon.addColorStop(.87,'#ffe8b4');moon.addColorStop(1,'#eab870')
-    ctx.fillStyle=moon
-    ctx.globalAlpha=light*.88
-    ctx.beginPath();ctx.arc(mx,my,radius,0,circle);ctx.fill()
-    ctx.restore()
-  }
   ctx.save()
   const drift=playing?Math.sin(clockTime*.18)*.018:0
   const portrait=width<=height||width<=680
@@ -1232,10 +1391,26 @@ function draw(ms){
   starlitPath(t)
   loveFireworks(s,t)
   if(globe>.001)crystal(radius,t)
+  snowfallLayer(t,true)
   requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)
-loadCard()
+async function startPage(){
+  if(!new URLSearchParams(location.search).has('make')||$('card'))return loadCard()
+  if(window.top!==window.self)return
+  try{
+    const response=await fetch('./editor.html')
+    if(!response.ok)throw Error('制作页未加载')
+    document.body.insertAdjacentHTML('beforeend',await response.text())
+    const script=document.createElement('script')
+    script.src='./editor.js'
+    script.onerror=()=>$('hint').textContent='制作工具加载失败，请刷新页面'
+    document.body.append(script)
+    opening=0
+    header.style.opacity=1
+  }catch(error){$('hint').textContent='制作页加载失败，请刷新页面'}
+}
+startPage()
 window.onhashchange=()=>location.reload()
 </script>
 </html>

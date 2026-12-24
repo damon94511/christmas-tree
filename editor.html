@@ -1,0 +1,48 @@
+<dialog id="card">
+<button id="close" aria-label="关闭">×</button>
+<h2>寄一棵圣诞树</h2>
+<details id="history"><summary>本设备发布的贺卡</summary><div id="records"></div></details>
+<label>写给<input id="to" maxlength="14" placeholder="对方的名字（可选）"></label><label>祝福语<input id="message" maxlength="32"></label>
+<label>起始配色　<select id="color"><option>鎏金星河</option><option>冰蓝银白</option><option>玫瑰香槟</option></select></label>
+<br><label>选择照片 · 最多 20 张<input id="files" type="file" multiple accept="image/jpeg,image/png,image/webp"></label>
+<div id="thumbs"></div>
+<label>背景音乐　<select id="soundtrack"><option value="chorus">Last Christmas · Taylor Swift</option><option value="upload">上传其他歌曲</option><option value="silent">静音</option></select></label>
+<label hidden id="uploadSlot">选择 MP3 · 最大 12 MB<input id="recording" type="file" accept=".mp3,audio/mpeg"></label>
+<div id="track">从第一段副歌开始，自动循环。</div>
+<label>冬日寄语 · 换行可分段<textarea id="note" rows="4" maxlength="180"></textarea></label>
+<label>落款<input id="from" maxlength="18" placeholder="你的名字"></label>
+<style>textarea{box-sizing:border-box;width:100%;background:#071521;color:ivory;padding:10px;line-height:1.6;border:1px solid #efce8a52;margin:8px 0 16px;border-radius:10px}#thumbs{display:block}#thumbs label{display:flex;gap:8px;align-items:center}#thumbs input{min-width:0}#card{width:min(94%,460px)}</style>
+<div class="access">
+<label>GitHub 发布令牌<input id="access" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="仅发布时填写，预览无需令牌"></label>
+<a href="https://github.com/settings/personal-access-tokens/new?name=Christmas%20Cards&amp;contents=write" target="_blank" rel="noopener noreferrer">创建专用令牌 ↗</a>
+只选 christmas-tree 仓库，Contents 设为 Read and write。令牌只发给 GitHub，用完自动清空。
+</div>
+<style>
+#card{padding:22px;line-height:1.6;max-width:94vw;background:linear-gradient(155deg,#102b3d,#081722);color:#fff2d8}
+#card input,#card textarea,#card select{font-size:16px;max-width:100%}
+#card select{display:block;width:100%;margin-top:6px}
+#card .access{background:#ffd4830b;padding:14px;border:1px solid #ffd78940;border-radius:12px;margin-bottom:14px;font-size:13px}
+#card a{color:#ffdc96}
+#card #access{margin-bottom:8px}
+#preview,#publish{margin-top:15px;width:48%;border:1px solid #efce8a52}
+#card #files{font-size:14px}
+#card #thumbs{max-height:220px}
+</style>
+<label><input style="width:auto" type="checkbox" id="consent"> 我有权分享，确认照片、文字和录音将公开保存在 GitHub 仓库及其历史中。</label><br>
+<button id="preview">预览</button><button class="gold" id="publish">发布贺卡</button>
+<output id="status" role="status">预览仅在本机播放。发布后请保存独立链接。</output>
+<input hidden id="link" readonly><button id="copy" hidden>复制链接</button><a id="visit" style="color:inherit" target="_blank" rel="noopener" hidden>打开成品 ↗</a>
+<button class="gold" id="another" hidden>再做一张</button>
+<style>
+#history{padding:12px;border:1px solid #ffd78940;border-radius:12px;margin-bottom:16px}
+summary{cursor:pointer}
+#records{max-height:180px;overflow:auto}
+#records div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #fff2;margin-top:10px}
+#records a{color:ivory;overflow-wrap:anywhere}
+#records button{white-space:nowrap;padding:10px 6px}
+#track{color:#e9d8af;font-size:13px;margin:-6px 0 16px}
+#another{margin-top:12px}
+</style>
+</dialog>
+<div id="seekbar" hidden><span id="timestamp"></span><input id="seek" aria-label="预览进度" type="range" step=".1" min="0"></div>
+<style>#seekbar{position:absolute;left:50%;bottom:1%;transform:translateX(-50%);width:min(60vw,540px);background:#040917bf;border-radius:18px;padding:5px 14px}#seekbar:not([hidden]){display:flex;align-items:center;gap:10px}#timestamp{white-space:nowrap;font:12px Georgia}#seek{margin:0;padding:0;accent-color:#ffd789;cursor:pointer}@media(max-aspect-ratio:6/5){#seekbar{width:88%;bottom:1%}footer{bottom:6%}#caption{top:77%}}</style>
