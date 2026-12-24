@@ -113,9 +113,10 @@ function playCard(card){
 const fade=value=>Math.max(0,Math.min(1,value))
 function timeline(t){
   const end=12.8+photos.length*5.4
-  heart=fade(Math.min(time-end+3.8,end+.5-time))
+
   const duration=end+Math.max(11,(story.letter||defaultLetter).length*.24)+4
   const time=(t-started+duration)%duration
+  heart=fade(Math.min(time-end+3.8,end+.5-time))
   const showLetter=fade(Math.min(time-end,duration-time-3))
   opening=1-fade((time-2.3)/2.6)
   intro.style.opacity=fade(Math.min(time*1.6,3.6-time))
