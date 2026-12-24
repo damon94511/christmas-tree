@@ -250,9 +250,10 @@ body.inTown footer,body.inTown #farewell,body.inTown #seekbar,body.inTown #surpr
 <dialog id="posterBox"><img id="souvenir" alt="圣诞纪念海报"><a id="downloadPoster" download="星夜圣诞.png">下载图片</a><button id="dismissPoster">关闭</button><p>手机也可以长按图片保存</p></dialog>
 
 <style>
-#robot{position:absolute;left:0;top:0;aspect-ratio:1;padding:0;background:transparent;border:0;transform-origin:center;filter:drop-shadow(0 8px 10px #01061a77)}
-#robot img{width:100%;display:block;pointer-events:none}
-#robot::after{content:"";position:absolute;left:55%;top:64%;width:12%;height:12%;background:radial-gradient(#ffffc0,#ff952248 48%,transparent 72%);box-shadow:0 0 14px #ff9c46;border-radius:50%;animation:beckon 1s ease-in-out alternate infinite}
+#robot{position:absolute;left:0;top:0;aspect-ratio:1;padding:0;background:transparent;border:0;cursor:pointer;filter:drop-shadow(0 8px 10px #01061a77)}
+#robot canvas{width:100%;height:100%;display:block;pointer-events:none}
+#robot:focus-visible{outline:1px solid #ffedba;border-radius:50%}
+#slide.labFrame.warm{border-color:#ffe2b5;box-shadow:0 0 22px #ffbd6d4d,0 18px 52px #14062088}
 #slide.labFrame{max-width:48vw;max-height:46vh;border:1px solid #9efbff;border-radius:5px;box-shadow:0 0 12px #6ceeff99,0 0 45px #3eaaff3b,0 20px 60px #0009}
 #scanner{position:absolute;left:0;top:0;height:2px;pointer-events:none;background:linear-gradient(90deg,#42d6ff00,#bcffff 18%,white,#baffff 82%,#42d6ff00);box-shadow:0 0 12px #30cfff,0 -6px 21px #41d5ff}
 #moreTools{display:none}
@@ -291,14 +292,14 @@ body.inTown footer,body.inTown #farewell,body.inTown #seekbar,body.inTown #surpr
   body.treeView #controls[hidden]{display:flex!important}
   #controls button{font-size:12px;padding:10px}
   #slide.labFrame{max-height:37dvh;max-width:65vw}
-  body.projecting #extraNote{top:77%}
+  body.projecting #extraNote{top:77%;text-wrap:balance;padding:10px 14px}
   body.projecting #caption{top:67%}
 }
 @media(max-width:350px){
   footer #music,#winterTools button,#controls button{padding:9px 8px}
 }
 </style>
-<button id="robot" hidden aria-label="点亮机器人胸前的心"><img src="./companion.webp" alt="" draggable="false"></button>
+<button id="robot" hidden aria-label="人形机器人"><canvas width="512" height="512" aria-hidden="true"></canvas></button>
 <div id="scanner" hidden></div>
 
 <!-- editor -->
@@ -791,7 +792,8 @@ function showPhoto(time){
     hitBoxes.length=0
     $('surprise').style.opacity=0
     slide.src=photos[index]
-    slide.className=labScene()?'labFrame':[3,9,11,19].includes(index)?'print':index===12?'film':''
+    slide.className=labScene()?'labFrame':index===12?'film':''
+    slide.classList.toggle('warm',guestIndex()===1)
 
     prepareCaption(index)
     album.hidden=false
@@ -803,7 +805,7 @@ function showPhoto(time){
   const age=time-photoTimes[index],progress=age/period
   const light=interval(age,.18,period-.05,.55)
   const held=drag?.photo && performance.now()/1000-drag.at>.22
-  const tip=secondsNow()<noteUntil?'':held?'松开继续':labScene()?'轻点机器人，收一条秘密指令':index>0?'':(photos.length>1?'左右滑动 · ':'')+'按住暂停 · 轻点摘星'
+  const tip=secondsNow()<noteUntil?'':held?'松开继续':labScene()?guests[guestIndex()].tip:index>0?'':(photos.length>1?'左右滑动 · ':'')+'按住暂停 · 轻点摘星'
   if($('photoTip').textContent!==tip)$('photoTip').textContent=tip
   $('photoBar').style.transform='scaleX('+progress+')'
   slide.style.opacity=held?1:interval(age,0,period,.62)
@@ -859,7 +861,7 @@ function timeline(t){
   const lines=[
     [36,44,'其实冬天也没有那么冷。'],
     [44,49,'有些人，光是想起来，就觉得暖和。'],
-    ...(photos.length?[[49,56.9,'平时教机器人做很多事，今晚只托它把这些瞬间送给你。']]:[]),
+    ...(photos.length?[[49,56.9,'平时写给机器的指令，今晚藏了一句给你的话。']]:[]),
     [lastPhoto,lastPhoto+11,'好看的风景，总会让人想起某个人。比如此刻。'],
     [lastPhoto+13,letterAt-1,'不是每一场雪都能赶上，所以，偷偷为你留了一场。'],
     [letterEnd+1,letterEnd+12,'把今晚的雪，收进一颗水晶球。']
@@ -2787,12 +2789,9 @@ $('posterButton').onclick=()=>{
   $('posterBox').showModal()
 }
 
-const companion=$('robot').querySelector('img')
 const robot=$('robot'),scan=$('scanner'),showButton=$('lightShow')
 const iceLight=glow('#49efff'),violetLight=glow('#cc85ff')
 let showAt=-30,pingAt=-30,beamShift=0
-const labSlots=[0,5,9,12,17,19]
-const labScene=()=>photoIndex>=0&&labSlots.includes(photoIndex)
 function startShow(){
   showAt=secondsNow()
   starAt=showAt
@@ -2801,71 +2800,161 @@ function startShow(){
   fire(width*.82,height*.37,showAt)
 }
 showButton.onclick=startShow
+const companion=loadArt('friends')
+const badge=new Image()
+badge.src='./bytecode.png'
+const guests=[
+  {name:'人形机器人',tip:'轻触胸前标志，接收一条留言',note:'平时写了那么多程序，这一段，只想让你笑一下。'},
+  {name:'AI 台灯',tip:'轻触台灯，点亮照片',note:'还记得那盏灯吗？今晚也想为你留一束光。'},
+  {name:'六轴协作臂',tip:'轻触机械臂，接住这颗星',note:'试过很多次，终于把星光放在了你手心。'},
+  {name:'航拍无人机',tip:'轻触镜头，定格此刻',note:'想留住的，是你不经意笑起来的那一秒。'},
+  {name:'四足机器人',tip:'轻触雷达，寻找一颗星',note:'路过那么多灯火，还是想把这一盏指给你看。'},
+  {name:'无人配送车',tip:'轻触车身，签收圣诞来信',note:'信里只写了一句，愿你每天都有小事值得开心。'}
+]
+const guestOrder=[0,1,2,3,4,5,1,4,3,2,0,5]
+function guestIndex(){
+  if(photoIndex<0)return -1
+  if(photos.length<=6)return photoIndex
+  if(photoIndex===photos.length-1)return 5
+  if(photoIndex<3)return photoIndex
+  return photoIndex%2?guestOrder[(photoIndex+3)/2]:-1
+}
+const labScene=()=>guestIndex()>=0
+const brush=robot.querySelector('canvas').getContext('2d')
+let currentGuest=-1
+// 分离灯臂和夹爪的活动部分，绕各自的轴心转动，底座保持不动。
+const joints={
+  1:{x:435,y:212,mask:new Path2D('M0 0 H505 V246 H395 L0 186 Z')},
+  2:{x:151,y:268,mask:new Path2D('M0 224 H153 A47 47 0 0 1 160 318 L139 490 H0 Z')}
+}
+function drawDevice(index,angle){
+  brush.clearRect(0,0,512,512)
+  const sx=index%3*512,sy=Math.floor(index/3)*512
+  const draw=()=>brush.drawImage(companion,sx,sy,512,512,0,0,512,512)
+  const joint=joints[index]
+  if(joint){
+    const {x,y,mask}=joint
+    const fixed=new Path2D(mask)
+    fixed.rect(0,0,512,512)
+    brush.save()
+    brush.clip(fixed,'evenodd')
+    draw()
+    brush.restore()
+    brush.save()
+    brush.translate(x,y)
+    brush.rotate(angle)
+    brush.translate(-x,-y)
+    brush.clip(mask)
+    draw()
+    brush.restore()
+  }else draw()
+  if(index===0){
+    // 胸甲只取标志左侧图形。
+    if(badge.naturalWidth)brush.drawImage(badge,226,216,64,25)
+    const fade=brush.createLinearGradient(0,401,0,510)
+    fade.addColorStop(0,'#fff')
+    fade.addColorStop(1,'#fff0')
+    brush.globalCompositeOperation='destination-in'
+    brush.fillStyle=fade
+    brush.fillRect(0,0,512,512)
+    brush.globalCompositeOperation='source-over'
+  }
+}
+badge.onload=()=>{if(currentGuest===0)drawDevice(0,0)}
 robot.onclick=()=>{
+  if(currentGuest<0)return
   pingAt=secondsNow()
   const box=robot.getBoundingClientRect()
-  sparkle(box.left+box.width*.61,box.top+box.height*.68)
-  whisper(['我教它认得星星，也教它记得你。','这条指令很简单，让你笑一下。','它跑过整个冬天，来给你送一束光。'][Math.floor(pingAt)%3],2.5)
+  sparkle(box.left+box.width*.5,box.top+box.height*.42)
+  whisper(guests[currentGuest].note,2.65)
+  if(photoIndex<0)return
+  if(currentGuest===1||currentGuest===3){
+    const lamp=currentGuest===1
+    slide.animate([
+      {filter:'none'},
+      {filter:lamp?'brightness(1.16) sepia(.25)':'brightness(1.45)',offset:.18},
+      {filter:'none'}
+    ],{duration:lamp?1640:490,easing:'ease-out'})
+  }
 }
-function flyBot(x,y,d,light,t){
+function platform(x,y,d,t,warm){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(1,.16)
+  ctx.lineWidth=1.4
+  ctx.strokeStyle=warm?'#ffd090':'#98efff'
+  for(let j=0;j<4;j++){
+    const a=t*(j%2?1:-1)+j*2
+    ctx.beginPath()
+    ctx.arc(0,0,d*(.43+j*.032),a,a+(j===0?circle:2.1))
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+function deviceLight(index,x,y,d,t,response,angle){
+  if(index===1){
+    const start=x-d*.18,top=y-d*(.23+angle*.53)
+    const end=width*.45+angle*width
+    const bottom=height*.59
+    const ray=ctx.createLinearGradient(start,top,end,bottom)
+    ray.addColorStop(0,'#fff4be')
+    ray.addColorStop(.48,'#ffb14855')
+    ray.addColorStop(1,'#ffc98100')
+    ctx.fillStyle=ray
+    ctx.beginPath()
+    ctx.moveTo(start-d*.21,top)
+    ctx.lineTo(start+d*.21,top)
+    ctx.lineTo(end+d*1.4,bottom)
+    ctx.lineTo(end-d*1.55,bottom)
+    ctx.fill()
+    glowAt(start,top,d*(.7+response),'#ffb83cbb')
+  }else if(index===2){
+    const u=x+d*(-.4-.36*angle)-response*d*.55
+    const v=y+d*(.395-.17*angle)-response*d*.84
+    ctx.drawImage(amber,u-24,v-24,48,48)
+    fineLine(u-9,v,u+9,v,'#fff6c9')
+    fineLine(u,v-9,u,v+9,'#fff6c9')
+  }else if(index===3){
+    const lens=y+d*.28
+    glowAt(x,lens,d*(.16+response*.65),'#b7faffdd')
+    for(const sign of [-1,1])fineLine(x,lens,width*(.5+sign*.29),height*.56,'#8bf6ff5e')
+  }else if(index===4||index===5){
+    const u=x-d*.18,v=y-d*.385
+    glowAt(u,v,d*.19,'#49efffa0')
+    for(let j=0;j<3;j++){
+      const p=(t*.75+j/3)%1
+      ctx.strokeStyle='rgba(124,247,255,'+(1-p)*.73+')'
+      ctx.beginPath()
+      ctx.ellipse(u,v,d*p*(.55+response*.45),d*p*.14,0,0,circle)
+      ctx.stroke()
+    }
+  }else glowAt(x,y-d*.28,d*.77,'#368cfb65')
+  if(index!==3)platform(x,y+d*(index===0?.428:.452),d,t,index===1)
+}
+function flyBot(x,y,d,light,t,index=0){
   robot.hidden=!companion.naturalWidth||light<.02
   if(robot.hidden)return
-  const response=interval(t-pingAt,0,2,.35)
-  const bob=4*Math.sin(t*2.5)+d*.07*response
+  const changed=currentGuest!==index
+  if(changed){
+    robot.setAttribute('aria-label',guests[index].name)
+    currentGuest=index
+    pingAt=-30
+  }
+  const response=interval(t-pingAt,0,1.7,.32)
+  const angle=index===1?.064*Math.sin(t*1.8)-response*.062:.12*Math.sin(t*1.65)+response*.145
+  if(changed||joints[index])drawDevice(index,angle)
+  if(index===3){
+    x+=d*.045*Math.cos(t*2)
+    y+=d*.073*Math.sin(t*3)
+  }
   robot.style.width=d+'px'
   robot.style.opacity=light
-  robot.style.transform='translate3d('+(x-d/2)+'px,'+(y-d/2-bob)+'px,0) rotate('+(3*Math.sin(t*1.8)-response*13)+'deg)'
+  robot.style.transform='translate3d('+(x-d/2)+'px,'+(y-d/2)+'px,0)'
   ctx.save()
   ctx.globalCompositeOperation='lighter'
   ctx.globalAlpha=light
-  const jet=d*(.48+.05*Math.sin(t*29))
-  ctx.drawImage(iceLight,x-jet*.45,y+d*.5-jet*.68-bob,jet,jet*1.9)
+  deviceLight(index,x,y,d,t,response,angle)
   ctx.restore()
-}
-function armJoint(x,y,r){
-  disc(x,y,r,'#07121f')
-  disc(x,y,r*.87,'#bdc9d7')
-  disc(x,y,r*.7,'#435264')
-  disc(x,y,r*.54,'#071727')
-  disc(x,y,r*.34,'#76edff')
-  ctx.drawImage(iceLight,x-r*1.38,y-r*1.38,r*2.76,r*2.76)
-}
-function linkage(x,y,endX,endY,w){
-  ctx.save()
-  ctx.translate(x,y);ctx.rotate(Math.atan2(endY-y,endX-x))
-  const length=Math.hypot(endX-x,endY-y)
-  const metal=ctx.createLinearGradient(0,-w/2,0,w/2)
-  for(const [v,c] of [[0,'#406285'],[.19,'#ffffff'],[.49,'#aac3d4'],[.72,'#425267'],[1,'#0a1b2e']])metal.addColorStop(v,c)
-  ctx.lineCap='round'
-  fineLine(0,0,length,0,'#081221',w+3)
-  fineLine(0,0,length,0,metal,w)
-  fineLine(length*.21,0,length*.8,0,'#132337',w*.34)
-  fineLine(length*.3,0,length*.7,0,'#69ecff',w*.095)
-  ctx.restore()
-}
-// 双连杆逆运动学。夹爪追随相框，伸缩连杆，肘部朝外。
-function gripper(side,x,y,p){
-  const phone=width<height
-  const w=Math.min(width,height)
-  const baseX=width*.5+side*(phone?width*.414:Math.min(width*.434,height*.819))
-  const baseY=height*(phone?.615:.714)
-  const d=w*(phone?.036:.035)
-  const dx=x-baseX,dy=y-baseY
-  const dist=Math.max(1,Math.hypot(dx,dy))
-  const length=Math.max(w*.175,dist*.505)
-  const reach=Math.sqrt(length*length-dist*dist/4)
-  const jointX=Math.max(d,Math.min(width-d,(baseX+x)/2-side*dy/dist*reach))
-  const jointY=(baseY+y)/2+side*dx/dist*reach
-  ellipse(baseX,baseY,d*1.68,d*.6,'#253549')
-  ellipse(baseX,baseY,d*1.59,d*.32,'#6ddff9')
-  linkage(baseX,baseY,jointX,jointY,d*1.26)
-  linkage(jointX,jointY,x,y,d*.9)
-  armJoint(baseX,baseY,d*.83);armJoint(jointX,jointY,d*.87);armJoint(x,y,d*.55)
-  const gap=d*(.64-.38*interval(p,0,1,.21))
-  for(const k of [-1,1]){
-    fineLine(x,y,x-side*d*.74,y+k*gap,'#f6c58c',d*.2)
-    fineLine(x-side*d*.74,y+k*gap,x-side*d*1.32,y+k*gap,'#d0e7fc',d*.19)
-  }
 }
 function hologram(t){
   const p=photoProgress
@@ -2874,45 +2963,44 @@ function hologram(t){
   const floor=height*(phone?.622:.72),mid=width*.5
   const radius=Math.min(width*.36,height*.45)
   const intensity=photoLight
-  ctx.save()
-  ctx.globalAlpha=intensity
-  const fan=ctx.createLinearGradient(0,box.top,0,floor)
-  fan.addColorStop(0,'#49e5ff00');fan.addColorStop(.8,'#49ddff24');fan.addColorStop(1,'#8decff7a')
-  ctx.fillStyle=fan
-  ctx.beginPath()
-  ctx.moveTo(box.left-16,box.top);ctx.lineTo(box.right+16,box.top)
-  ctx.lineTo(mid+radius*.54,floor);ctx.lineTo(mid-radius*.54,floor);ctx.fill()
-  for(let i=0;i<4;i++){
-    ctx.beginPath();ctx.ellipse(mid,floor,radius*(.51+.12*i),radius*(.056+.014*i),0,0,circle)
-    ctx.strokeStyle=i===2?'#aaffffda':'#6de5ff62'
-    ctx.lineWidth=1.4;ctx.stroke()
+  const index=guestIndex()
+  const project=index===0||index===2
+  if(project){
+    ctx.save()
+    ctx.globalAlpha=intensity
+    const fan=ctx.createLinearGradient(0,box.top,0,floor)
+    fan.addColorStop(0,'#49e5ff00');fan.addColorStop(.8,'#49ddff24');fan.addColorStop(1,'#8decff7a')
+    ctx.fillStyle=fan
+    ctx.beginPath()
+    ctx.moveTo(box.left-16,box.top);ctx.lineTo(box.right+16,box.top)
+    ctx.lineTo(mid+radius*.54,floor);ctx.lineTo(mid-radius*.54,floor);ctx.fill()
+    for(let i=0;i<4;i++){
+      ctx.beginPath();ctx.ellipse(mid,floor,radius*(.51+.12*i),radius*(.056+.014*i),0,0,circle)
+      ctx.strokeStyle=i===2?'#aaffffda':'#6de5ff62'
+      ctx.lineWidth=1.4;ctx.stroke()
+    }
+    for(let i=0;i<96;i++){
+      const a=i*2.4+p*4,k=(seed(i)+p*1.4)%1
+      const x=mid+radius*(.53+.48*k)*Math.cos(a),y=floor-radius*k*1.32+Math.sin(a)*radius*.11
+      ctx.globalAlpha=intensity*(1-k)
+      ctx.drawImage(iceLight,x-5,y-5,10,10)
+    }
+    ctx.restore()
   }
-  for(let i=0;i<96;i++){
-    const a=i*2.4+p*4,k=(seed(i)+p*1.4)%1
-    const x=mid+radius*(.53+.48*k)*Math.cos(a),y=floor-radius*k*1.32+Math.sin(a)*radius*.11
-    ctx.globalAlpha=intensity*(1-k)
-    ctx.drawImage(iceLight,x-5,y-5,10,10)
-  }
-  ctx.globalAlpha=intensity
-  const retract=1-interval(p,.02,.98,.18)
-  for(const side of [-1,1]){
-    const x=side<0?box.left:box.right
-    const gripX=Math.max(14,Math.min(width-14,x+side*Math.min(width,height)*.044))
-    const gripY=Math.min(floor-8,box.bottom-box.height*.14)
-    gripper(side,gripX,gripY+(floor-gripY)*retract,p)
-  }
-  ctx.restore()
-  const scanning=smooth((p-.06)/.42)
+  const triggered=currentGuest===index&&t-pingAt<1.18
+  const scanning=triggered?smooth((t-pingAt)/1.18):project?smooth((p-.06)/.42):0
   scan.hidden=scanning<=0||scanning>=1
   if(!scan.hidden){
     scan.style.width=box.width+'px'
     scan.style.transform='translate('+box.left+'px,'+(box.top+box.height*scanning)+'px)'
     scan.style.opacity=Math.sin(scanning*Math.PI)*.85
   }
-  const d=Math.min(width*.21,height*.17)
-  const x=phone?width*(photoIndex%2?.136:.864):Math.min(width-d*.59,box.right+d*.97)
-  const y=phone?height*.205:height*.355
-  flyBot(x,y,d*(phone?.84:1),intensity,t)
+  const d=Math.min(width*.258,height*.208)
+  const side=index===3||index===0?-1:1
+  const inset=phone?width*.351:Math.min(width*.5-d*.61,box.width*.5+d*.84)
+  const x=mid+side*inset
+  const y=phone?height*([1,3].includes(index)?.207:.55):height*.4
+  flyBot(x,y,d,intensity,t,index)
 }
 function robotArrival(t){
   if(!photos.length||!playing){robot.hidden=true;return}
@@ -2922,9 +3010,9 @@ function robotArrival(t){
   const k=interval(age,0,inAlbum?10.8:8.55,1.15)
   if(!k){robot.hidden=true;return}
   const r=Math.min(width*.39,height*.31)
-  const d=Math.min(width*.29,height*.205)*(inAlbum?.63:1)
-  const x=inAlbum?width*.5:width*.5+Math.cos(age*.9)*r*.28
-  const y=height*(inAlbum?.40:.44)+height*.04*Math.cos(age*1.1)
+  const d=Math.min(width*.48,height*.32)*(inAlbum?.48:1)
+  const x=width*.5
+  const y=height*(inAlbum?.40:.44)
   ctx.save()
   ctx.globalCompositeOperation='lighter'
   for(let i=0;i<5;i++){
@@ -3036,7 +3124,7 @@ function draw(ms){
   treasure.hidden=!playing||closing<19||closing>38.7
   winterTools.hidden=playing&&!(clockTime>13&&clockTime<35.5)
   document.body.classList.toggle('treeView',!winterTools.hidden)
-  document.body.classList.toggle('projecting',labScene())
+  document.body.classList.toggle('projecting',labScene()||photoIndex>=0&&t<noteUntil)
   $('extraNote').hidden=t>noteUntil
   if(nextTheme && t>=nextTheme&&globe<.01)cycleColors(t)
   if(globe>.01&&theme!==0)cycleColors(t,0)
