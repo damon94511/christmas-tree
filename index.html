@@ -126,8 +126,6 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
 #caption::before{content:"";position:absolute;inset:-24px -4%;background:radial-gradient(ellipse,#040817ee,transparent 72%);z-index:-1}
 @media(max-height:680px){#caption{font-size:15px;line-height:1.4}#slide{top:36%;max-height:46vh}#caption{top:63%}}
 #slide{border:1px solid #fff8e6a8;box-shadow:0 18px 48px #0205138f,0 3px 8px #0004;border-radius:2px}
-#slide.print{border:5px solid #faf4e6;border-bottom-width:14px}
-#slide.film{border:7px solid #141311;border-left-width:2px;border-right-width:2px}
 #album{text-shadow:0 2px 6px #000}
 #caption{color:#fff8e8;text-shadow:0 2px 10px #060712}
 #letter article{white-space:pre-line}
@@ -252,6 +250,9 @@ body.inTown footer,body.inTown #farewell,body.inTown #seekbar,body.inTown #surpr
 #robot:focus-visible{outline:1px solid #ffedba;border-radius:50%}
 #slide.labFrame.warm{border-color:#ffe2b5;box-shadow:0 0 22px #ffbd6d4d,0 18px 52px #14062088}
 #slide.labFrame{max-width:46vw;max-height:34vh;border:1px solid #9efbff;border-radius:5px;box-shadow:0 0 12px #6ceeff99,0 0 45px #3eaaff3b,0 20px 60px #0009}
+#contact{pointer-events:none;position:absolute;inset:0 auto auto 0}
+#dedication,.luminous .recipient{color:#ffe4ad;text-shadow:0 0 9px #fca852aa,0 0 24px #ff7090a6;animation:namePulse 2.3s ease-in-out infinite alternate}
+@keyframes namePulse{to{text-shadow:0 0 6px #fff1ae,0 0 16px #ff9791,0 0 26px #ff8c44}}
 #scanner{position:absolute;left:0;top:0;height:2px;pointer-events:none;background:linear-gradient(90deg,#42d6ff00,#bcffff 18%,white,#baffff 82%,#42d6ff00);box-shadow:0 0 12px #30cfff,0 -6px 21px #41d5ff}
 #moreTools{display:none}
 #lightShow{color:#ffedba}
@@ -298,6 +299,7 @@ body.inTown footer,body.inTown #farewell,body.inTown #seekbar,body.inTown #surpr
 </style>
 <button id="robot" hidden aria-label="人形机器人"><canvas width="512" height="512" aria-hidden="true"></canvas></button>
 <div id="scanner" hidden></div>
+<canvas id="contact" hidden aria-hidden="true"></canvas>
 
 <style>
 /* 粒子层跟随正文布局，正文仍可由浏览器排版和朗读。 */
@@ -414,6 +416,12 @@ function playCard(card){
   slide.style.opacity=0
   slide.removeAttribute('src')
   typeset(intro.querySelector('em'),(card.to?card.to+'，':'')+'今晚的第一颗星，留给你。')
+  if(card.to){
+    const nameSize=Array.from(card.to).length
+    intro.querySelectorAll('em .glyph').forEach((letter,i)=>{
+      if(i<nameSize)letter.classList.add('recipient')
+    })
+  }
   prepareLines(card)
   typeset(farewell.querySelector('p'),'希望你偶尔想起这个圣诞节，也会悄悄笑一下。')
   $('dedication').textContent=card.to?'致 '+card.to:'For You'
@@ -909,67 +917,55 @@ function photoScene(){
     ctx.globalAlpha=1
   }
 }
-// 依次控制入场横移、纵移、俯仰、偏航、旋转和纵深。
-const cameraMoves=[
-  [-12,7,5,-14,-3,-90],[14,0,0,23,2,-110],[0,8,12,0,0,-240],
-  [-6,14,3,-6,-7,-40],[0,-6,-8,0,0,60],[0,0,0,0,0,-320],
-  [8,9,7,8,3,-80],[-8,0,0,-9,0,50],[0,-8,3,5,8,-200],
-  [0,-13,-12,0,-4,-70],[11,-8,0,9,3,-50],[0,9,4,0,0,68],
-  [0,18,0,0,0,-10],[3,15,10,-6,3,-140],[20,0,0,22,0,-68],
-  [0,13,18,0,2,-190],[-8,-8,-3,-10,-4,-90],[0,0,3,9,-6,-430],
-  [-12,4,2,-18,0,44],[0,5,8,0,0,-185]
-]
 // 照片、设备和接触点共用相册进度，按住或滑动时同步。
-function stagePhoto(device,p,shift){
-  const enter=smooth(p/.31)
-  const leave=smooth((p-.8)/.2)
-  const carry=1-enter+leave
-  const lift=Math.sin(enter*Math.PI)
-  const tap=currentGuest===device?interval(secondsNow()-pingAt,0,1.2,.52):0
+function photoAction(device,p){
+  const lift=smooth((p-.115)/.295)
+  const lower=smooth((p-.79)/.18)
+  const tap=currentGuest===device?interval(secondsNow()-pingAt,0,1.35,.59):0
+  return {lift,lower,tap,carry:1-lift+lower}
+}
+function stagePhoto(device,p,shift,held){
+  const {lift,lower,tap,carry}=photoAction(device,p)
+  const sway=Math.sin(lift*Math.PI)
   const h=slide.offsetHeight
   let x=width*.5+shift,y=height*.37,k=1
   switch(device){
     case 0:
-      k=1-.56*carry
-      y=height*(.466+.055*carry-.009*lift-.012*tap)-h*k/2
+      k=1-.69*carry-.23*tap
+      y=height*(.462+.102*carry+.058*tap-.012*sway)-h*k/2
       break
     case 1:
-      k=.88+.12*enter
+      k=.82+.18*lift+.035*tap
       y=height*.395
       break
     case 2:
-      k=1-.57*carry
-      x+=width*.16*carry
-      y+=height*(.155*carry-.03*lift-.033*tap)
+      k=1-.63*carry-.17*tap
+      x+=width*(.21*carry+.06*tap)
+      y+=height*(.158*carry-.035*sway+.09*tap)
       break
     case 3:
-      y=height*(.443-.083*(1-enter)-.07*leave+.009*Math.sin(10*p)-.016*tap)
-      x+=width*(.2*(leave+enter-1)+.019*Math.sin(10*p))
-      k=1-.41*carry
+      k=1-.44*carry-.08*tap
+      x+=width*(.39*(lower+lift-1)+.027*Math.sin(10*p)+.092*tap)
+      y=height*(.439-.064*carry+.011*Math.sin(10*p)+.031*tap)
       break
     case 4:
-      k=1-.45*carry
-      y=height*(.466+.052*carry)-h*k/2
+      k=1-.53*carry+.04*tap
+      y=height*(.455+.075*carry)-h*k/2
       break
     case 5:
-      k=1-.68*carry
-      x+=width*.45*(1-enter-leave)
-      y=height*(.466+.032*carry+.025*tap)-h*k/2
+      k=1-.7*carry-.18*tap
+      x+=width*.45*(1-smooth(p/.24)-smooth((p-.84)/.16))
+      y=height*(.448+.093*carry+.056*tap)-h*k/2
       break
   }
+  if(held&&Math.abs(shift)<12)k*=1.075
   slide.style.transform='translate(-50%,-50%) translate('+(x-width/2)+'px,'+(y-slide.offsetTop)+'px) scale('+k+')'
-  const sweep=device===1?smooth((p-.085)/.26):device===4?smooth((p-.05)/.29):1
+  const sweep=device===1?smooth((p-.125)/.31):device===4?smooth((p-.115)/.31):1
   slide.style.clipPath=device===4?'inset('+(1-sweep)*100+'% 0 0)':''
   if(device===1){
     const edge=sweep*135-30
     slide.style.maskImage=sweep===1?'':'radial-gradient(circle at 100% 0%,black '+edge+'%,transparent '+(edge+30)+'%)'
   }
-}
-function moveFrame(index,p,move,shift){
-  const [x,y,tilt,yaw,roll,z]=cameraMoves[index]
-  const drift=Math.sin(p*Math.PI)*Math.sin(index*2.4)*1.35
-  const depth=z*Math.abs(move)+(p-.5)*(index%2?-42:42)
-  slide.style.transform='translate(-50%,-50%) perspective(960px) translate3d('+shift+'px,0,'+depth+'px) translate('+x*move+'%,'+(y*move+drift)+'%) rotateX('+tilt*move+'deg) rotateY('+(yaw*move+shift*.105)+'deg) rotateZ('+(roll*move+drift+shift*.025)+'deg)'
 }
 function showPhoto(time){
   if(time<photoStart||time>=photoTimes[photos.length]){
@@ -981,13 +977,14 @@ function showPhoto(time){
   const index=photoTimes.findIndex(end=>end>time)-1
   if(index!==photoIndex){
     photoIndex=index
+    pingAt=-30
     sleigh.style.opacity=0
     hitBoxes.length=0
     $('surprise').style.opacity=0
     slide.style.clipPath=''
     slide.style.maskImage=''
     slide.src=photos[index]
-    slide.className=labScene()?'labFrame':index===12?'film':''
+    slide.className='labFrame'
     slide.classList.toggle('warm',guestIndex()===1)
 
     prepareCaption(index)
@@ -1000,21 +997,18 @@ function showPhoto(time){
   const age=time-photoTimes[index],progress=age/period
   const light=interval(age,.18,period-.05,.55)
   const held=drag?.photo && performance.now()/1000-drag.at>.22
-  const tip=secondsNow()<noteUntil?'':held?'松开继续':labScene()?guests[guestIndex()].tip:index>0?'':(photos.length>1?'左右滑动 · ':'')+'按住暂停 · 轻点摘星'
+  const tip=secondsNow()<noteUntil?'':held?'松开继续':guests[guestIndex()].tip
   if($('photoTip').textContent!==tip)$('photoTip').textContent=tip
   $('photoBar').style.transform='scaleX('+progress+')'
-  slide.style.opacity=held?1:interval(age,0,period,.62)
+  slide.style.opacity=held?1:interval(progress,.076,.976,.062)
   caption.style.opacity=held?1:light
   const reveal=held?1.2:1.2*fade((age-.15)/(1.6+(period-4.5)*.45))
   writeLight(caption,reveal,age,held?0:smooth((age-period+.64)/.64))
   photoProgress=progress
-  photoLight=held?1:interval(age,0,period,.52)
-  const move=held?0:smooth(1-age/.88)-smooth(1-(period-age)/.82)
+  photoLight=held?1:interval(age,0,period,.22)
   const shift=drag?.photo?drag.shift:0
-  if(labScene())stagePhoto(guestIndex(),progress,shift)
-  else moveFrame(index,progress,move,shift)
+  stagePhoto(guestIndex(),progress,shift,held)
   if(held&&Math.abs(shift)<12){
-    if(!labScene())slide.style.transform='translate(-50%,-50%) scale(1.13)'
     whisper(['想把这一刻，悄悄多留几秒。','有些人，光是想起来，就觉得暖和。','好看的风景，总会让人想起某个人。','比如此刻。'][index%4],.1)
   }
   caption.style.transform='translate(-50%,'+((1-light)*12)+'px)'
@@ -1053,7 +1047,7 @@ function timeline(t){
   if(closing>=17)writeLight(farewell.querySelector('p'),1.2*fade((closing-17)/3.2),closing,smooth((closing-36.8)/2))
   deliver(time-letterAt,letterEnd-time)
   header.style.opacity=(1-opening)*(1-message)*(1-smooth(spread*2))*(1-finale)*smooth((stageEnd-time)/3)
-  const hints=['点月亮看流星 · 长按夜空许愿','双击圣诞树 · 划过夜空留星光','点礼物拆祝福 · 点小鹿收花','点小火车加速 · 点小屋放灯','点雪人打招呼 · 点亮树顶星星']
+  const hints=[photos.length?'点一张相片，拉近看看':'点月亮看流星 · 长按夜空许愿','双击圣诞树 · 划过夜空留星光','点礼物拆祝福 · 点小鹿收花','点小火车加速 · 点小屋放灯','点雪人打招呼 · 点亮树顶星星']
   const hint=hints[Math.floor((time-14)/4.25)]||''
   if($('hint').textContent!==hint)$('hint').textContent=hint
   let line='',opacity=0,verseAge=0,remaining=0
@@ -1510,7 +1504,11 @@ function releaseGesture(e){
   const dx=e.clientX-x,dy=e.clientY-y
   if(photo){
     if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy))goToPhoto(photoIndex-Math.sign(dx))
-    else if(elapsed<.3&&Math.hypot(dx,dy)<12)sparkle(e.clientX,e.clientY)
+    else if(elapsed<.3&&Math.hypot(dx,dy)<12){
+      const box=slide.getBoundingClientRect()
+      if(!robot.hidden&&x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom)robot.click()
+      else sparkle(e.clientX,e.clientY)
+    }
   }else if(Math.hypot(dx,dy)<6)touchScene(e.clientX,e.clientY)
 }
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=releaseGesture
@@ -1595,31 +1593,93 @@ function winter(){
 }
 winter()
 window.addEventListener('resize',winter)
+// 绕树相框保留完整构图，爱心拼图仍使用正方形缩略图。
+const orbitFrames=[],frameHits=[]
+let pickedFrame=-1,pickedAt=-10
+function mountFrame(picture,w,h,shine){
+  const rim=Math.max(1.35,Math.min(w,h)*.034)
+  ctx.fillStyle='#2b1421'
+  ctx.fillRect(-w/2-rim,-h/2-rim,w+rim*2,h+rim*2+2)
+  const foil=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2)
+  for(const [stop,color] of [[0,'#ad7144'],[.24,'#ffedbf'],[.5,'#fffbed'],[.75,'#cb945d'],[1,'#fff4ca']])foil.addColorStop(stop,color)
+  ctx.fillStyle=foil
+  ctx.fillRect(-w/2-rim,-h/2-rim,w+rim*2,h+rim*2)
+  ctx.drawImage(picture,-w/2,-h/2,w,h)
+  if(shine>.01){
+    ctx.globalAlpha*=shine
+    const star=Math.min(24,w*.24)
+    ctx.drawImage(amber,w/2-star,-h/2-star,star*2,star*2)
+    ctx.fillStyle='#fff9db'
+    ctx.fillRect(w/2-star*.51,-h/2,star,1)
+    ctx.fillRect(w/2,-h/2-star*.51,1,star)
+  }
+}
 function orbit(s,t,front,alpha){
-  const count=miniatures.length
+  const count=orbitFrames.length
   if(!count||alpha<.01)return
-  const phone=width<height
-  const rows=Math.ceil(count/6)
-  const radius=Math.min(width*.401,s*.65)
+  const rings=count>7?2:1
+  const radius=Math.min(width*.392,s*.68)
   const dim=interval(showAge(t),0,7.8,1)
-  const scale=Math.min(1,Math.sqrt(6/count))
-  ctx.save()
-  miniatures.forEach((photo,i)=>{
-    const row=i%rows
-    const members=Math.ceil((count-row)/rows)
-    const a=t*(.39-row*.024)+Math.floor(i/rows)*circle/members+row*1.72
+  const items=[]
+  orbitFrames.forEach((picture,i)=>{
+    if(!picture.width)return
+    const row=i%rings
+    const n=Math.ceil((count-row)/rings)
+    const phase=(Math.floor(i/rings)+row*.5)*circle/n
+    const a=phase+(row?-1:1)*(t*.285+angle*.28)
     const depth=Math.cos(a)
     if((depth>0)!==front)return
-    const level=rows===1?.47:.21+.57*row/(rows-1)
-    const d=s*(.142+depth*.034)*(phone?.84:1)*scale
-    ctx.save()
-    ctx.globalAlpha=alpha*(.74+.25*depth)*(1-.72*dim)
-    ctx.translate(Math.sin(a)*radius,s*(level+depth*(rows===1?.14:.055)+Math.sin(2*a)*.04))
-    ctx.rotate(Math.sin(a)*.14)
-    ctx.scale(.66+.34*Math.abs(depth),1)
-    ctx.drawImage(photo,-d/2,-d/2,d,d)
-    ctx.restore()
+    const side=Math.sin(a)
+    const focus=smooth((depth-.947)/.053)
+    const bank=.12*Math.cos(t*.34+row*2)
+    const level=rings===1?.47:row?.675:.286
+    const x=radius*side
+    const margin=width>height&&width>=700?.37*smooth((Math.abs(side)-.38)/.43):0
+    const y=s*Math.max(margin,level+bank*side+.086*depth+.032*Math.sin(t*.83+i*3))
+    items.push({picture,i,depth,side,focus,x,y})
   })
+  items.sort((a,b)=>a.depth-b.depth)
+  const matrix=ctx.getTransform()
+  const ratio=canvas.width/width
+  for(const {picture,i,depth,side,focus,x,y} of items){
+    const extent=Math.min(s,width)*(.108+.041*depth+.115*focus)*(1-.27*dim)
+    const k=extent/Math.max(picture.width,picture.height)
+    const w=picture.width*k*(1-.31*side**2),h=picture.height*k
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.rotate(side*.19+.055*Math.sin(i+t))
+    ctx.globalAlpha=alpha*(front?.84+.16*depth:.42+.18*depth)*(1-.64*dim)
+    mountFrame(picture,w,h,focus)
+    ctx.restore()
+    const cx=(matrix.e+x*matrix.a)/ratio,cy=(matrix.f+y*matrix.d)/ratio
+    if(alpha>.65&&(front||Math.abs(x)>s*.38))frameHits.push({i,cx,cy,w,h})
+  }
+}
+function pickFrame(x,y){
+  const hit=frameHits.slice().reverse().find(f=>Math.abs(x-f.cx)<f.w/2+5&&Math.abs(y-f.cy)<f.h/2+5)
+  if(!hit)return false
+  pickedFrame=hit.i
+  pickedAt=secondsNow()
+  sparkle(x,y)
+  return true
+}
+function spotlightFrame(t){
+  const age=t-pickedAt
+  const k=interval(age,0,2.85,.42)
+  if(!k||pickedFrame<0||spread>.2)return
+  const tile=orbitFrames[pickedFrame]
+  const origin=frameHits.find(f=>f.i===pickedFrame)
+  const d=Math.min(width*.68,height*.49)/Math.max(tile.width,tile.height)
+  const x=origin?.cx??width/2,y=origin?.cy??height*.46
+  ctx.save()
+  ctx.globalAlpha=k
+  ctx.fillStyle='#020717b8'
+  ctx.fillRect(0,0,width,height)
+  ctx.translate(x+(width*.5-x)*k,y+(height*.46-y)*k)
+  ctx.rotate((1-k)*.19)
+  ctx.shadowColor='#ffc67a85'
+  ctx.shadowBlur=26
+  mountFrame(tile,tile.width*d*(.24+.76*k),tile.height*d*(.24+.76*k),1)
   ctx.restore()
 }
 const parcels=[
@@ -2280,6 +2340,7 @@ function touchScene(x,y){
   if(townGesture(x,y))return
   const near=target=>target&&Math.hypot(x-target.x,y-target.y)<target.d
   if(playing&&clockTime<13)return
+  if(pickFrame(x,y))return
   if(near(moonTarget)){
     meteorAt=performance.now()/1000
     sparkle(x,y)
@@ -2566,21 +2627,98 @@ function townGesture(x,y){
   }
   return false
 }
+// 分字采样，粒子落点和发光笔画使用同一份字形。
 function nameStars(name){
-  const sheet=document.createElement('canvas')
-  sheet.width=520;sheet.height=120
-  const pen=sheet.getContext('2d')
-  pen.font='bold 86px "Microsoft YaHei",sans-serif'
-  pen.textAlign='center';pen.textBaseline='middle'
-  pen.fillText(name||'For You',260,60,494)
-  const pixels=pen.getImageData(0,0,520,120).data
-  const dots=[]
-  for(let y=2;y<120;y+=4)for(let x=2;x<520;x+=4){
-    if(pixels[(y*520+x)*4+3]>128)dots.push([x-260,y-60])
-  }
-  return dots
+  const letters=Array.from(name||'For You')
+  const groups=letters.length<=6?letters:[name||'For You']
+  return groups.map((text,index)=>{
+    const mask=document.createElement('canvas')
+    const g=mask.getContext('2d',{willReadFrequently:true})
+    const font='bold 104px "STKaiti","KaiTi","Songti SC","Microsoft YaHei",serif'
+    g.font=font
+    mask.width=groups.length===1?Math.min(700,Math.ceil(g.measureText(text).width)+24):132
+    mask.height=144
+    g.font=font
+    g.textAlign='center'
+    g.textBaseline='middle'
+    g.fillStyle='white'
+    g.fillText(text,mask.width/2,74,mask.width-12)
+    const pixels=g.getImageData(0,0,mask.width,144).data
+    const dots=[]
+    for(let y=1;y<144;y+=3)for(let x=1;x<mask.width;x+=3){
+      if(pixels[(y*mask.width+x)*4+3]>96)dots.push([x-mask.width/2,y-72])
+    }
+    const tint=g.createLinearGradient(0,22,0,120)
+    tint.addColorStop(0,'#fff')
+    tint.addColorStop(.4,'#fff6cf')
+    tint.addColorStop(.68,index%2?'#ffadbb':'#ffbf6a')
+    tint.addColorStop(1,'#ffedc6')
+    g.globalCompositeOperation='source-in'
+    g.fillStyle=tint
+    g.fillRect(0,0,mask.width,144)
+    return {mask,dots,text}
+  })
 }
 let constellation=[]
+function luminousName(time,unit){
+  if(time<1.75||time>7.4||!constellation.length)return
+  const count=constellation.length
+  const cell=constellation[0].mask.width
+  const scale=Math.min(unit*.19/132,unit*.56/(cell*count))
+  const out=smooth((time-5.95)/1.35)
+  ctx.save()
+  ctx.translate(0,unit*.035)
+  ctx.scale(scale,scale)
+  constellation.forEach(({mask,dots,text},i)=>{
+    const delay=i/Math.max(count-1,1)
+    const age=time-1.8-delay*.97
+    if(age<0)return
+    const gather=smooth(age/1.36)
+    const bright=smooth((age-.94)/.47)*(1-out)
+    const beat=interval(time-4.16-delay*1.02,0,.86,.32)
+    const glow=i%2?rose:amber
+    ctx.save()
+    ctx.translate((i-(count-1)/2)*cell,0)
+    const zoom=1+.068*beat
+    ctx.scale(zoom,zoom)
+    ctx.globalAlpha=bright
+    ctx.shadowColor=i%2?'#ff6489':'#ffb146'
+    ctx.shadowBlur=(12+14*beat)*scale
+    ctx.drawImage(mask,-cell/2,-72)
+    ctx.shadowBlur=0
+    if(text==='心'&&beat>.01){
+      ctx.globalAlpha=beat*.76
+      ctx.strokeStyle='#ffbebe'
+      ctx.lineWidth=2.1
+      ctx.beginPath()
+      for(let j=0;j<=96;j++){
+        const [x,y]=heartPoint(j*circle/96)
+        const r=49+21*beat
+        ctx.lineTo(x*r,y*r-10)
+      }
+      ctx.stroke()
+    }
+    const front=(time-3.35-delay*.92)*cell-cell*.5
+    dots.forEach(([x,y],j)=>{
+      const a=j*2.4+time
+      const r=(1-gather+out)*unit/scale*(.09+.45*seed(j+i))
+      const u=x+r*Math.cos(a),v=y+r*Math.sin(a)
+      const flash=Math.max(0,1-Math.abs(front-x)/22)
+      ctx.globalAlpha=fade(age*2.4)*(1-out)*(.82*(1-bright)+.09+.6*flash)
+      ctx.fillStyle=j%4?'#ffedb4':'#d0faff'
+      ctx.fillRect(u-1.4,v-1.4,2.8,2.8)
+      if(j%7===0)ctx.drawImage(glow,u-13,v-13,26,26)
+    })
+    for(let j=0;j<4&&dots.length;j++){
+      const [x,y]=dots[Math.floor(seed(j+31*i)*dots.length)]
+      ctx.globalAlpha=bright*(.5+.5*Math.sin(time*5+j*7+i*4))**4
+      ctx.drawImage(frost,x-27,y-4,54,8)
+      ctx.drawImage(frost,x-4,y-21,8,42)
+    }
+    ctx.restore()
+  })
+  ctx.restore()
+}
 const assemblyAt=6.6,assemblyDuration=3.6
 const revealAt=assemblyAt+assemblyDuration+1.15,openingEnd=revealAt+1.65
 function prologue(time){
@@ -2625,28 +2763,7 @@ function prologue(time){
   const flash=interval(time,1.68,2.98,.57)
   ctx.globalAlpha=flash
   ctx.drawImage(amber,-unit*.83,-height*.235-unit*.038,unit*1.66,unit*.076)
-  const gather=smooth((time-1.8)/1.7),scatter=smooth((time-5.95)/1.4)
-  const scale=unit*.65/520
-  if(time>1.8&&time<7.4){
-    const solid=interval(time,3.22,6.25,.52)
-    ctx.globalAlpha=solid
-    ctx.font='bold '+86*scale+'px "Microsoft YaHei",sans-serif'
-    ctx.textAlign='center'
-    ctx.textBaseline='middle'
-    ctx.fillStyle='#fff6e1'
-    ctx.fillText(story.to||'For You',0,unit*.045,494*scale)
-    ctx.globalAlpha=interval(time,1.8,7.4,.93)*(1-.84*solid)
-    constellation.forEach(([x,y],i)=>{
-      const a=i*2.4+time
-      const r=unit*(.2+.4*seed(i))*((1-gather)+scatter)
-      const px=x*scale+Math.cos(a)*r
-      const py=y*scale+Math.sin(a)*r+unit*.045
-      const d=Math.max(.75,scale*1.85)*(1+.16*Math.sin(i+time*3))
-      ctx.fillStyle='#fff2cf'
-      ctx.fillRect(px-d,py-d,2*d,2*d)
-      if(i%5===0)ctx.drawImage(amber,px-7,py-7,14,14)
-    })
-  }
+  luminousName(time,unit)
   ctx.restore()
 }
 function ellipse(x,y,w,h,color,a=0){
@@ -2840,13 +2957,21 @@ function train(t,front,alpha){
   ctx.restore()
 }
 function buildMiniatures(){
-  miniatures.length=0
+  miniatures.length=orbitFrames.length=0
+  pickedFrame=-1
   photos.forEach((src,i)=>{
     const image=new Image()
     const tile=document.createElement('canvas')
     tile.width=tile.height=144
     miniatures.push(tile)
+    const full=document.createElement('canvas')
+    full.width=0
+    orbitFrames.push(full)
     image.onload=()=>{
+      const k=Math.min(1,480/Math.max(image.width,image.height))
+      full.width=Math.max(1,Math.round(image.width*k))
+      full.height=Math.max(1,Math.round(image.height*k))
+      full.getContext('2d').drawImage(image,0,0,full.width,full.height)
       const brush=tile.getContext('2d')
       const d=Math.min(image.width,image.height)
       brush.fillStyle='#fff2dc';brush.fillRect(0,0,144,144)
@@ -3084,7 +3209,11 @@ $('posterButton').onclick=()=>{
   pen.strokeStyle='#ffe1a187';pen.lineWidth=2;pen.strokeRect(42,42,996,1536)
   pen.textAlign='center';pen.fillStyle='#ffe4ae'
   pen.font='italic 94px Georgia';pen.fillText('Merry Christmas',540,214)
-  pen.font='42px KaiTi,serif';pen.fillText(story.to?'致  '+story.to:'For You',540,333,890)
+  pen.save()
+  pen.shadowColor='#ffaf62'
+  pen.shadowBlur=21
+  pen.font='bold 57px KaiTi,serif';pen.fillText(story.to?'致  '+story.to:'For You',540,333,890)
+  pen.restore()
   pen.fillStyle='#fff4db';pen.font='52px KaiTi,serif'
   townWish.split('\n').slice(1).forEach((line,i)=>pen.fillText(line,540,472+i*90,910))
   pen.font='40px KaiTi,serif';pen.fillText(story.from?'— '+story.from:'✦',540,1486,860)
@@ -3107,22 +3236,18 @@ const companion=loadArt('bytecode-series')
 const badge=new Image()
 badge.src='./bytecode.png'
 const guests=[
-  {name:'人形机器人',tip:'轻触胸前标志，接收一条留言',note:'平时写了那么多程序，这一段，只想让你笑一下。'},
+  {name:'人形机器人',tip:'轻点照片，让机器人再举一次',note:'平时写了那么多程序，这一段，只想让你笑一下。'},
   {name:'AI 台灯',tip:'轻触台灯，点亮照片',note:'还记得那盏灯吗？今晚也想为你留一束光。'},
   {name:'六轴协作臂',tip:'轻触机械臂，接住这颗星',note:'试过很多次，终于把星光放在了你手心。'},
   {name:'航拍无人机',tip:'轻触镜头，定格此刻',note:'想留住的，是你不经意笑起来的那一秒。'},
   {name:'四足机器人',tip:'轻触雷达，寻找一颗星',note:'路过那么多灯火，还是想把这一盏指给你看。'},
   {name:'无人配送车',tip:'轻触车身，签收圣诞来信',note:'信里只写了一句，愿你每天都有小事值得开心。'}
 ]
-const guestOrder=[0,1,2,3,4,5,1,4,3,2,0,5]
+const guestOrder=[0,1,2,3,0,4,2,5,3,1,0,4,3,2,1,5,4,0,3,5]
 function guestIndex(){
   if(photoIndex<0)return -1
-  if(photos.length<=6)return photoIndex
-  if(photoIndex===photos.length-1)return 5
-  if(photoIndex<3)return photoIndex
-  return photoIndex%2?guestOrder[(photoIndex+3)/2]:-1
+  return guestOrder[photoIndex%guestOrder.length]
 }
-const labScene=()=>guestIndex()>=0
 const brush=robot.querySelector('canvas').getContext('2d')
 let currentGuest=-1
 // 以机身局部坐标贴标，文字和图形共用一块底板，在深色材质上仍可辨认。
@@ -3212,11 +3337,11 @@ function drawLamp(p,response){
   nameplate(282,472,139)
   return [lens.x,lens.y]
 }
-function liftingArms(handY){
+function liftingArms(handY,reach){
   for(const side of [-1,1]){
-    const elbow=256+side*203
-    const wrist=256+side*186
-    const bend=235+handY*.57
+    const wrist=256+side*reach
+    const elbow=256+side*(216-36*smooth(handY/390))
+    const bend=197+handY*.61
     metalLink(256+side*101,209,elbow,bend,46)
     bearing(256+side*101,209,28)
     for(const offset of [-13,13])metalLink(elbow+offset,bend,wrist+offset,handY+15,15)
@@ -3350,7 +3475,7 @@ function flyBot(x,y,d,light,t,index=0,box=null){
   const angle=wristAngle(t)
   if(index===0){
     drawDevice(0,0,!!box)
-    if(box)liftingArms(256+(box.bottom-y)*512/d)
+    if(box)liftingArms(256+(box.bottom-y)*512/d,Math.min(186,box.width*.37*512/d))
   }else if(index!==1&&(changed||joints[index]))drawDevice(index,angle)
   robot.style.width=d+'px'
   robot.style.opacity=light
@@ -3384,9 +3509,9 @@ function connectPhoto(index,box,x,y,d,p,response){
   }
   if(index===3){
     for(const side of [-1,1]){
-      const anchor=x+side*Math.min(d*.37,box.width*.4)
+      const anchor=x+side*d*.29
       const hook=x+side*box.width*.46
-      fineLine(anchor,y+d*.17,hook,box.top,'#c1faff',1.35)
+      fineLine(anchor,y+d*.06,hook,box.top,'#c1faff',1.35)
       ctx.drawImage(iceLight,hook-11,box.top-11,22,22)
     }
   }
@@ -3403,6 +3528,95 @@ function connectPhoto(index,box,x,y,d,p,response){
     fineLine(x-span,box.bottom+1,x+span,box.bottom+1,'#ceffff',3)
   }
 }
+// 在照片前方绘制接触部分，手指、吊钩和夹爪始终压在相框上。
+const contact=$('contact'),grip=contact.getContext('2d')
+function touchFrame(box,index,p,d){
+  const {width:w,height:h}=box
+  const margin=18
+  const W=Math.ceil((w+2*margin)/48)*48,H=Math.ceil((h+2*margin)/48)*48
+  if(contact.width!==W||contact.height!==H){
+    contact.width=W
+    contact.height=H
+  }else grip.clearRect(0,0,W,H)
+  contact.hidden=false
+  contact.style.transform='translate('+(box.left-margin)+'px,'+(box.top-margin)+'px)'
+  const {tap,lift,lower}=photoAction(index,p)
+  const on=interval(p,.072,.988,.068)
+  grip.save()
+  grip.translate(margin,margin)
+  grip.globalAlpha=on
+  const seal=(u,v)=>{
+    const r=10+14*(Math.sin(lift*Math.PI)+tap)
+    grip.drawImage(iceLight,u-r,v-r,r*2,r*2)
+    grip.fillStyle='#0d2234'
+    grip.strokeStyle='#bdfdff'
+    grip.lineWidth=1.35
+    grip.beginPath()
+    grip.arc(u,v,3.2,0,circle)
+    grip.fill()
+    grip.stroke()
+  }
+  if(index===0||index===3){
+    for(const side of [-1,1]){
+      const u=w/2+side*(index===3?w*.46:Math.min(d*.363,w*.37))
+      const v=index===0?h:0
+      const reach=Math.min(d*.126,w*.145)
+      grip.lineCap='round'
+      for(const [weight,color] of [[7,'#132438'],[4,'#d2dde3'],[1,'#ffffff']]){
+        grip.strokeStyle=color
+        grip.lineWidth=weight
+        grip.beginPath()
+        grip.moveTo(u-reach,v)
+        grip.lineTo(u+reach,v)
+        grip.stroke()
+      }
+      seal(u,v)
+    }
+  }else if(index===2){
+    const close=smooth((p-.063)/.07)*(1-smooth((p-.94)/.05))
+    for(const side of [-1,1]){
+      grip.fillStyle='#293c4d'
+      grip.strokeStyle='#cfe3f5'
+      grip.lineWidth=1.2
+      grip.beginPath()
+      const gap=side*(13-9*close)
+      grip.moveTo(w+side*9,h-12)
+      grip.lineTo(w+gap,h+4)
+      grip.lineTo(w+gap+side*5,h+4)
+      grip.lineTo(w+side*14,h-12)
+      grip.closePath()
+      grip.fill()
+      grip.stroke()
+    }
+    seal(w,h)
+  }else if(index===1){
+    const x=w*(.88-lift*.76+.14*Math.sin(p*circle))
+    const beam=grip.createRadialGradient(x,0,0,x,0,Math.max(1,h*.98))
+    beam.addColorStop(0,'#ffedb6a1')
+    beam.addColorStop(1,'#ffbf6000')
+    grip.fillStyle=beam
+    grip.globalAlpha=on*(.12+.75*(1-lift)+tap*.6)
+    grip.fillRect(0,0,w,h)
+  }else{
+    for(const side of [-1,1])seal(w/2+side*Math.min(w*.44,d*.52),h)
+  }
+  // 光脉冲沿相框从受力处出发。
+  const power=Math.max(interval(p,.12,.68,.18),tap,lower*.45)*on
+  grip.globalAlpha=power
+  const perimeter=2*(w+h)
+  if(perimeter>0){
+    grip.setLineDash([perimeter*.12,perimeter*.88])
+    grip.lineWidth=1.9
+    grip.strokeStyle=index===1?'#ffe593':'#c9fcff'
+    grip.shadowBlur=7
+    grip.shadowColor=grip.strokeStyle
+    for(const sign of [-1,1]){
+      grip.lineDashOffset=perimeter*(sign*(p-.12+tap*.2)*1.12-.06)-(index===3?w/2:index===2?w+h:w*1.5+h)
+      grip.strokeRect(0,0,w,h)
+    }
+  }
+  grip.restore()
+}
 function hologram(t){
   const p=photoProgress
   const box=slide.getBoundingClientRect()
@@ -3411,15 +3625,15 @@ function hologram(t){
   let d=Math.min(width*.275,height*.173)
   let x=center,y
   if(index===0){
-    d=Math.min(width*.34,height*.167,box.width*1.24)
-    y=Math.min(height*.55,box.bottom+.40*d)
+    d=Math.min(width*.37,height*.165)
+    y=Math.min(height*.59,box.bottom+.438*d)
   }else if(index===1){
     d=Math.min(width*.29,height*.201)
     const jump=fade((p-.077)/.16)
     x=Math.min(width-d*.52,box.right+d*.29)+d*.44*(1-smooth(jump))
     y=Math.max(height*.197,box.top+d*.04)-d*.31*4*jump*(1-jump)
   }else if(index===2){
-    d=Math.min(d,(width-box.right)*1.04)
+    d=Math.max(12,Math.min(d,(width-box.right)*1.04))
     const a=wristAngle(t)
     x=box.right+d*(.395+.29*Math.sin(a))
     y=box.bottom-d*(.425-.08*Math.sin(a))
@@ -3431,7 +3645,7 @@ function hologram(t){
     y=height*.552
   }
   const triggered=currentGuest===index&&t-pingAt<1.18
-  const scanning=triggered?smooth((t-pingAt)/1.18):index===4?1-smooth((p-.05)/.29):0
+  const scanning=triggered?smooth((t-pingAt)/1.18):index===4?1-smooth((p-.115)/.31):0
   scan.hidden=scanning<=0||scanning>=1
   if(!scan.hidden){
     scan.style.width=box.width+'px'
@@ -3439,6 +3653,29 @@ function hologram(t){
     scan.style.opacity=Math.sin(scanning*Math.PI)*.85
   }
   flyBot(x,y,Math.max(1,d),photoLight,t,index,box)
+  touchFrame(box,index,p,d)
+}
+function presentPhotos(age,x,y,d){
+  const count=Math.min(3,orbitFrames.length)
+  const opened=smooth((age-1.5)/1.8)*(1-smooth((age-6.7)/1.35))
+  const lift=smooth((age-.4)/1.6)*(1-smooth((age-7.4)/1.1))
+  const bottom=y+d*(.012-.439*lift)
+  for(const i of [2,1,0]){
+    const tile=orbitFrames[i]
+    if(!tile?.width)continue
+    const sign=i===0?0:i===1?-1:1
+    const arrive=smooth((age-.35-i*.29)/1.28)
+    const k=d*(.48+opened*.135)/Math.max(tile.width,tile.height)
+    const w=tile.width*k,h=tile.height*k
+    ctx.save()
+    ctx.globalAlpha=interval(age,.3,8.44,.8)*arrive
+    const offset=opened*sign*d*.46+(1-arrive)*(sign||1)*width*.55
+    ctx.translate(x+offset,bottom-h*.5-(i===0&&count>1?.082*d*opened:0))
+    ctx.rotate(sign*opened*.25+(1-arrive)*.8)
+    mountFrame(tile,w,h,1)
+    ctx.restore()
+  }
+  return {bottom,width:d*(.39+.61*opened)}
 }
 function robotArrival(t){
   if(!photos.length||!playing){robot.hidden=true;return}
@@ -3450,7 +3687,7 @@ function robotArrival(t){
   const r=Math.min(width*.39,height*.31)
   const d=Math.min(width*.48,height*.32)*(inAlbum?.48:1)
   const x=width*.5
-  const y=height*(inAlbum?.40:.44)
+  const y=height*(inAlbum?.40:.494)
   ctx.save()
   ctx.globalCompositeOperation='lighter'
   for(let i=0;i<5;i++){
@@ -3467,7 +3704,8 @@ function robotArrival(t){
     }
   }
   ctx.restore()
-  flyBot(x,y,d,k,t)
+  const cards=inAlbum?null:presentPhotos(age,x,y,d)
+  flyBot(x,y,d,k,t,0,cards)
 }
 function showAge(t){
   const manual=t-showAt
@@ -3553,16 +3791,18 @@ function draw(ms){
   }
   previous=t
   if(townStart!==null){
-    robot.hidden=scan.hidden=true
+    robot.hidden=scan.hidden=contact.hidden=true
     visitTown(t)
     requestAnimationFrame(draw)
     return
   }
+  frameHits.length=0
   if(playing)timeline(t)
+  if(photoIndex<0)contact.hidden=true
   treasure.hidden=!playing||closing<19||closing>38.7
   winterTools.hidden=playing&&!(clockTime>13&&clockTime<35.5)
   document.body.classList.toggle('treeView',!winterTools.hidden)
-  document.body.classList.toggle('projecting',labScene()||photoIndex>=0&&t<noteUntil)
+  document.body.classList.toggle('projecting',photoIndex>=0)
   $('extraNote').hidden=t>noteUntil
   if(nextTheme && t>=nextTheme&&globe<.01)cycleColors(t)
   if(globe>.01&&theme!==0)cycleColors(t,0)
@@ -3576,8 +3816,7 @@ function draw(ms){
   ctx.fillRect(0,0,width,height)
   if(photoIndex>=0){
     photoScene()
-    if(labScene())hologram(t)
-    else robot.hidden=scan.hidden=true
+    hologram(t)
     requestAnimationFrame(draw)
     return
   }
@@ -3640,6 +3879,7 @@ function draw(ms){
   drawTrail(t)
   heldStars(t)
   heavySnow(t)
+  spotlightFrame(t)
   requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)
