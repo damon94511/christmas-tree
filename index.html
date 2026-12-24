@@ -249,7 +249,7 @@ body.inTown footer,body.inTown #farewell,body.inTown #seekbar,body.inTown #surpr
 #robot canvas{width:100%;height:100%;display:block;pointer-events:none}
 #robot:focus-visible{outline:1px solid #ffedba;border-radius:50%}
 #slide.labFrame.warm{border-color:#ffe2b5;box-shadow:0 0 22px #ffbd6d4d,0 18px 52px #14062088}
-#slide.labFrame{max-width:46vw;max-height:34vh;border:1px solid #9efbff;border-radius:5px;box-shadow:0 0 12px #6ceeff99,0 0 45px #3eaaff3b,0 20px 60px #0009}
+#slide.labFrame{max-width:84vw;max-height:66vh;border:1px solid #9efbff;border-radius:5px;box-shadow:0 0 12px #6ceeff99,0 0 45px #3eaaff3b,0 20px 60px #0009}
 #contact{pointer-events:none;position:absolute;inset:0 auto auto 0}
 #dedication,.luminous .recipient{color:#ffe4ad;text-shadow:0 0 9px #fca852aa,0 0 24px #ff7090a6;animation:namePulse 2.3s ease-in-out infinite alternate}
 @keyframes namePulse{to{text-shadow:0 0 6px #fff1ae,0 0 16px #ff9791,0 0 26px #ff8c44}}
@@ -289,12 +289,23 @@ body.inTown footer,body.inTown #farewell,body.inTown #seekbar,body.inTown #surpr
   body.treeView #controls:not(.expanded) #replay{display:none}
   body.treeView #controls[hidden]{display:flex!important}
   #controls button{font-size:12px;padding:10px}
-  #slide.labFrame{max-height:min(34dvh,calc(46dvh - 73px));max-width:62vw}
+  #slide.labFrame{max-width:89vw;max-height:66dvh}
   body.projecting #extraNote{top:77%;text-wrap:balance;padding:10px 14px}
-  body.projecting #caption{top:67%}
+  body.projecting footer{top:max(1%,env(safe-area-inset-top));bottom:auto;right:1%;left:auto;width:auto;transform:none}
+  body.projecting footer #music{font-size:11px;padding:6px}
+  body.projecting #album{left:3%;transform:none}
+  body.projecting #album button{padding:6px}
+  body.projecting #photoTip{text-align:left}
 }
 @media(max-width:350px){
   footer #music,#winterTools button,#controls button{padding:9px 8px}
+}
+body.projecting #caption{top:82%;padding-top:12px}
+body.projecting #extraNote{top:82%}
+body.readPhoto :is(footer,#album,#caption,#extraNote){visibility:hidden}
+@media(min-aspect-ratio:6/5){
+  #treasure{top:48%;left:83%;max-width:28vw;text-wrap:balance}
+  body.projecting #caption{top:80%;font-size:clamp(14px,3.3vh,22px)}
 }
 </style>
 <button id="robot" hidden aria-label="人形机器人"><canvas width="512" height="512" aria-hidden="true"></canvas></button>
@@ -402,6 +413,10 @@ function playCard(card){
   beamShift=0
   burstAt=deerAt=trainAt=heartAt=snowAt=-20
   noteUntil=0
+  formations.length=0
+  lastFormation=-1
+  moonTaps=snowTaps=0
+  roseAt=-20
   constellation=nameStars(card.to)
   story=card
   $('controls').hidden=true
@@ -423,7 +438,7 @@ function playCard(card){
     })
   }
   prepareLines(card)
-  typeset(farewell.querySelector('p'),'希望你偶尔想起这个圣诞节，也会悄悄笑一下。')
+  typeset(farewell.querySelector('p'),(card.to?card.to+'，':'')+'圣诞快乐。')
   $('dedication').textContent=card.to?'致 '+card.to:'For You'
   letter.querySelector('address').textContent=card.from?'— '+card.from:'Merry Christmas ♡'
   waitingForTap=false
@@ -433,6 +448,8 @@ function playCard(card){
   const hasSong=card.music==='last-christmas'||(typeof card.music==='string'&&card.music.startsWith('data:audio/mpeg;base64,'))
   $('music').hidden=!hasSong
   song.autoplay=hasSong
+  song.volume=.36
+  previousClosing=-100
   if(hasSong){
     song.src=card.music==='last-christmas'?'./last-christmas.mp3':card.music
     playMusic()
@@ -639,6 +656,10 @@ function starlitPath(t){
 }
 const amber=glow('#ffc667')
 function flightPoint(u){
+  if(playing&&clockTime<13){
+    const w=Math.min(height*.34,width*.36)
+    return {x:width*(.38+.85*u)-w,y:height*(.27-.089*Math.sin(u*3.9))-w*.12,w}
+  }
   const w=Math.min(480,Math.max(238,width*.31))*(.69+.38*Math.sin(u*Math.PI))
   const x=(width+w)*u-w
   const y=height*(width/height>1.2?.4:.25)-height*(width/height>1.2?.16:.076)*Math.sin(Math.PI*u)+Math.sin(u*circle*2)*height*.038
@@ -654,7 +675,7 @@ function fly(t){
   const pitch=-8*Math.cos(u*Math.PI)+6*Math.cos(4*Math.PI*u)
   sleigh.style.width=w+'px'
   sleigh.style.transform='translate('+x+'px,'+y+'px) rotate('+pitch+'deg)'
-  sleigh.style.opacity=1
+  sleigh.style.opacity=clockTime<13?interval(u,0,1,.15):1
   const eclipse=interval(u,.555,.925,.124)
   sleigh.style.filter='brightness('+(1-.91*eclipse)+') drop-shadow(0 0 2px #ffd188) drop-shadow(0 0 10px #ff912949)'
   ctx.save()
@@ -919,14 +940,18 @@ function photoScene(){
 }
 // 照片、设备和接触点共用相册进度，按住或滑动时同步。
 function photoAction(device,p){
-  const lift=smooth((p-.115)/.295)
+  const lift=smooth((p-.105)/.245)
   const lower=smooth((p-.79)/.18)
   const tap=currentGuest===device?interval(secondsNow()-pingAt,0,1.35,.59):0
   return {lift,lower,tap,carry:1-lift+lower}
 }
+let readingPhoto=false
 function stagePhoto(device,p,shift,held){
   const {lift,lower,tap,carry}=photoAction(device,p)
   const sway=Math.sin(lift*Math.PI)
+  const top=mobileLayout.matches?album.getBoundingClientRect().bottom+10:Math.max(40,height*.075)
+  const bottom=height*(mobileLayout.matches?.764:.756)
+  slide.style.maxHeight=Math.floor(bottom-top)+'px'
   const h=slide.offsetHeight
   let x=width*.5+shift,y=height*.37,k=1
   switch(device){
@@ -958,9 +983,29 @@ function stagePhoto(device,p,shift,held){
       y=height*(.448+.093*carry+.056*tap)-h*k/2
       break
   }
-  if(held&&Math.abs(shift)<12)k*=1.075
+  // 设备先接住小相框，再把整张照片送到镜头前。长按时按原比例铺到屏幕边缘。
+  const focus=interval(p,.22,.935,.176)
+  const targetY=(top+bottom)/2
+  y+=(targetY-y)*focus
+  x+=(width*.5+shift-x)*focus
+  k=k*(1-focus)+focus*(1-.14*tap)
+  if(!reducedLight.matches){
+    k*=1-.038*focus*(1-smooth((p-.34)/.46))
+    slide.style.filter='blur('+(2.4*carry**3)+'px)'
+  }else slide.style.filter=''
+  readingPhoto=!!held&&Math.abs(shift)<12
+  if(readingPhoto){
+    k=Math.min(width*.985/Math.max(1,slide.offsetWidth),height*.975/Math.max(1,h))
+    x=width/2
+    y=height/2
+    slide.style.filter=''
+  }else{
+    const half=h*k/2
+    y=Math.max(top+half,Math.min(bottom-half,y))
+    if(device===2)x-=Math.min(width*.035,(width-slide.offsetWidth*k)*.32)*focus
+  }
   slide.style.transform='translate(-50%,-50%) translate('+(x-width/2)+'px,'+(y-slide.offsetTop)+'px) scale('+k+')'
-  const sweep=device===1?smooth((p-.125)/.31):device===4?smooth((p-.115)/.31):1
+  const sweep=readingPhoto?1:device===1?smooth((p-.125)/.31):device===4?smooth((p-.115)/.31):1
   slide.style.clipPath=device===4?'inset('+(1-sweep)*100+'% 0 0)':''
   if(device===1){
     const edge=sweep*135-30
@@ -970,6 +1015,7 @@ function stagePhoto(device,p,shift,held){
 function showPhoto(time){
   if(time<photoStart||time>=photoTimes[photos.length]){
     album.hidden=true
+    readingPhoto=false
     photoIndex=-1
     slide.style.opacity=caption.style.opacity=0
     return
@@ -997,57 +1043,343 @@ function showPhoto(time){
   const age=time-photoTimes[index],progress=age/period
   const light=interval(age,.18,period-.05,.55)
   const held=drag?.photo && performance.now()/1000-drag.at>.22
-  const tip=secondsNow()<noteUntil?'':held?'松开继续':guests[guestIndex()].tip
+  const tip=held?'松开继续':index%3===0?'长按看大图 · 左右滑动切换':guests[guestIndex()].tip
   if($('photoTip').textContent!==tip)$('photoTip').textContent=tip
   $('photoBar').style.transform='scaleX('+progress+')'
   slide.style.opacity=held?1:interval(progress,.076,.976,.062)
-  caption.style.opacity=held?1:light
+  caption.style.opacity=secondsNow()<noteUntil?0:held?1:light
   const reveal=held?1.2:1.2*fade((age-.15)/(1.6+(period-4.5)*.45))
   writeLight(caption,reveal,age,held?0:smooth((age-period+.64)/.64))
   photoProgress=progress
   photoLight=held?1:interval(age,0,period,.22)
   const shift=drag?.photo?drag.shift:0
   stagePhoto(guestIndex(),progress,shift,held)
-  if(held&&Math.abs(shift)<12){
-    whisper(['想把这一刻，悄悄多留几秒。','有些人，光是想起来，就觉得暖和。','好看的风景，总会让人想起某个人。','比如此刻。'][index%4],.1)
-  }
+
   caption.style.transform='translate(-50%,'+((1-light)*12)+'px)'
+}
+// 编队按极角分配机位，换图案时减少交叉飞行。
+const formations=[]
+let lastFormation=-1
+const flightDuration=21,missionDuration=12
+let flightAge=-1,missionAge=-1,interlude=false
+function formation(index){
+  if(formations[index])return formations[index]
+  const sheet=document.createElement('canvas')
+  sheet.width=640
+  sheet.height=380
+  const pen=sheet.getContext('2d')
+  pen.translate(320,190)
+  pen.lineJoin=pen.lineCap='round'
+  pen.lineWidth=5
+  if(index===0){
+    for(let i=0;i<6;i++){
+      pen.rotate(circle/6)
+      pen.stroke(new Path2D('M0 0V-165 M-46 -119L0 -78L46 -119 M-29 -148L0 -122L29 -148 M0 -62L54 -31L0 0'))
+    }
+  }else if(index===1){
+    pen.stroke(new Path2D('M-146 23 Q-101 -26 -38 -19 Q32 -13 65 -73 L89 -107 L81 -134 Q100 -133 111 -114 L135 -115 L174 -93 Q176 -77 148 -78 L121 -82 Q111 -21 91 3 L161 13 L127 71 L115 69 L135 28 L77 24 L113 54 L69 103 L57 99 L90 56 L40 33 Q-8 58 -71 33 L-109 73 L-187 112 L-201 109 L-131 56 L-158 74 L-211 73 L-219 65 L-164 59 L-142 37 L-181 27 L-190 7 Z M107 -113 Q53 -120 43 -177 M64 -137 L29 -143 L16 -161 M83 -124 L77 -164 M119 -115 L118 -149 L146 -174 M117 -145 L97 -173 M133 -163 L155 -158'))
+    pen.fillRect(128,-104,7,7)
+  }else if(index===2){
+    pen.stroke(new Path2D('M0 -121 L-82 -29 L-49 -35 L-121 50 L-79 40 L-160 129 Q0 91 160 129 L79 40 L121 50 L49 -35 L82 -29 Z M-20 115 V157 H20 V115 M0 -179 L9 -158 L33 -156 L15 -141 L21 -118 L0 -131 L-21 -118 L-15 -141 L-33 -156 L-9 -158Z M-47 -58 Q7 -20 65 -49 M-86 14 Q0 67 91 17 M-123 88 Q-26 100 94 62'))
+  }else if(index===3){
+    pen.stroke(new Path2D('M-129 -19 V135 H129 V-19 M-147 -75 H147 V-19 H-147Z M-22 -75 V135 M22 -75 V135 M0 -75 C-186 -88 -72 -223 0 -75 C186 -88 72 -223 0 -75Z M0 -75 L-77 42 L-49 32 M0 -75 L77 42 L49 32'))
+  }else{
+    pen.textAlign='center'
+    pen.textBaseline='middle'
+    if(index===4){
+      pen.font='bold 174px STKaiti,KaiTi,serif'
+      pen.fillText(story.to?.trim()||'For You',0,0,604)
+    }else{
+      pen.font='italic bold 156px Georgia,serif'
+      pen.fillText('Merry',0,-86,510)
+      pen.fillText('Christmas',0,65,610)
+    }
+  }
+  const pixels=pen.getImageData(0,0,640,380).data
+  const seats=[]
+  for(let y=1;y<380;y+=2)for(let x=1;x<640;x+=2){
+    if(pixels[(640*y+x)*4+3]>70)seats.push({x:x-320,y:y-190,a:Math.atan2(y-190,x-320)})
+  }
+  if(!seats.length)seats.push({x:0,y:0})
+  seats.sort((a,b)=>a.a-b.a)
+  formations[index]=Array.from({length:1040},(_,i)=>seats[Math.floor(i*seats.length/1040)])
+  return formations[index]
+}
+function droneShow(age,t){
+  const step=Math.floor(age/3.5),local=age%3.5
+  const current=formation(step),previous=step?formation(step-1):null
+  const unit=Math.min(width*.94/640,height*.72/380)
+  const light=interval(age,0,flightDuration,.9)
+  const colors=[frost,amber,iceLight,rose,amber,amber]
+  if(local>1.42&&local<1.85&&lastFormation!==step){
+    lastFormation=step
+    fire(width*(step%2?.82:.18),height*.19,t)
+  }
+  ctx.save()
+  ctx.globalAlpha=light
+  ctx.fillStyle='#030619'
+  ctx.fillRect(0,0,width,height)
+  starField(t)
+  aurora(t,.37*light)
+  sky(t)
+  ctx.translate(width/2,height*.465)
+  ctx.globalCompositeOperation='lighter'
+  const turn=Math.sin(local*2)*.055
+  for(let i=0;i<current.length;i++){
+    const p=smooth((local-seed(i)*.31)/1.16)
+    const arc=Math.sin(p*Math.PI)
+    const a=seed(i+43)*circle
+    const from=previous?.[i]
+    const x0=from?from.x:420*Math.cos(a)
+    const y0=from?from.y:270+90*Math.sin(a)
+    const x=x0+(current[i].x-x0)*p+arc*91*Math.cos(a)
+    const y=y0+(current[i].y-y0)*p+arc*112*Math.sin(a)
+    const z=1+turn*x/320+arc*(seed(i+1)-.5)*.68
+    const u=unit*x*z,v=unit*y*z
+    const r=Math.max(3,unit*(step>=4?7:9))*z
+    if(arc>.02&&i%3===0){
+      ctx.globalAlpha=light*arc*.45
+      fineLine(u,v,u+(x0-x)*unit*.12,v+(y0-y)*unit*.12,'#85ceff')
+    }
+    ctx.globalAlpha=light*(.66+.3*Math.sin(i+t*3))
+    ctx.drawImage(i%7?colors[step]:frost,u-r,v-r,2*r,2*r)
+    ctx.fillStyle='#fff6de'
+    ctx.fillRect(u-.65,v-.65,1.3,1.3)
+  }
+  ctx.restore()
+}
+function mission(age,t){
+  const alpha=interval(age,0,missionDuration,.85)
+  const w=Math.min(width*.86,height*.89,620),h=w*.61
+  const x=width/2,y=height*.35-h*.5
+  const d=Math.min(height*.31,width*.56)
+  const lines=['正在执行一项特别任务…','收集冬天的第一场雪',photos.length?'保存 '+photos.length+' 个美好瞬间':'收好今晚的星光','点亮一整棵圣诞树','准备一份小小的惊喜','让'+(story.to||'你')+'开心一点。']
+  ctx.save()
+  ctx.globalAlpha=alpha
+  ctx.fillStyle='#020a1bf7'
+  ctx.fillRect(0,0,width,height)
+  starField(t)
+  ctx.globalAlpha=alpha
+  ctx.translate(x,y)
+  const veil=ctx.createLinearGradient(0,0,0,h)
+  veil.addColorStop(0,'#287aa544')
+  veil.addColorStop(1,'#061b3877')
+  ctx.fillStyle=veil
+  ctx.fillRect(-w*.5,0,w,h)
+  for(const side of [-1,1]){
+    fineLine(side*w*.5,0,side*w*.5,h,'#75edff88')
+    fineLine(side*w*.5,h,0,height*.804-d*.31-y,'#86eaff55')
+  }
+  const scanY=(age*.53%1)*h
+  fineLine(-w*.5,scanY,w*.5,scanY,'#8acbff44')
+  for(let i=0;i<lines.length;i++){
+    const p=smooth((age-[.4,1.85,3.35,4.85,6.35,8.25][i])/.67)
+    if(!p)continue
+    const edge=i===0||i===5
+    ctx.globalAlpha=alpha*p
+    ctx.textAlign=edge?'center':'left'
+    ctx.fillStyle=i===5?'#ffdfa1':edge?'#a5efff':'#f2faff'
+    ctx.font=(edge?'bold ':'')+w*(edge?.054:.046)+'px KaiTi,STKaiti,serif'
+    ctx.shadowColor=i===5?'#ff993b':'#5bd6ff'
+    ctx.shadowBlur=8
+    const row=h*(.125+i*.143+(i===5?.093:0))+(1-p)*10
+    if(!edge)ctx.fillText('✓',-w*.35,row)
+    ctx.fillText(lines[i],edge?0:-w*.265,row,w*(edge?.94:.74))
+  }
+  ctx.restore()
+  flyBot(x,height*.804,d,alpha,t)
+}
+function photoPassage(){
+  const p=photoProgress
+  const strength=1-smooth(Math.min(p,1-p)/.15)
+  if(strength<=0||reducedLight.matches)return
+  const age=p<.5?p:p-1
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  if(p>.85){
+    const box=slide.getBoundingClientRect()
+    const amount=smooth((p-.85)/.15)
+    for(let i=0;i<164;i++){
+      const x=box.left+box.width*seed(i),y=box.top+box.height*seed(i+268)
+      const d=2+7*seed(i+73)
+      ctx.globalAlpha=Math.sin(amount*Math.PI)
+      ctx.drawImage(i%2?amber:iceLight,x+(x-width*.5)*amount-d,y-(32+seed(i+12)*110)*amount-d,2*d,2*d)
+    }
+  }
+  ctx.translate(width*.5,height*.4)
+  for(let i=0;i<180;i++){
+    const a=i*2.4+age*2
+    const z=(seed(i)+age+1)%1
+    const r=Math.min(width,height)*.084/(1.11-z)
+    const x=Math.cos(a)*r,y=Math.sin(a)*r
+    ctx.globalAlpha=strength*z*.68
+    fineLine(x,y,x*(1+z*.31),y*(1+z*.31),i%2?'#ffe2af':'#a4eeff',1.3)
+    ctx.drawImage(i%2?amber:frost,x-6,y-6,12,12)
+  }
+  ctx.restore()
+}
+function starWave(t){
+  const age=t-starAt
+  if(age<0||age>3||!starTarget)return
+  const {x,y}=starTarget
+  ctx.save()
+  ctx.globalCompositeOperation='lighter'
+  for(let i=0;i<3;i++){
+    const p=fade((age-i*.23)/2.25)
+    ctx.globalAlpha=(1-p)*.75
+    ctx.strokeStyle='#ffdfa4'
+    ctx.lineWidth=1.7
+    ctx.beginPath()
+    ctx.arc(x,y,size*p,0,circle)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+let moonTaps=0,snowTaps=0,roseAt=-20
+function roseGift(t){
+  const age=t-roseAt
+  if(!snowmanTarget||age<0||age>4)return
+  const {x,y,d}=snowmanTarget
+  const p=smooth(age/1.35)
+  ctx.save()
+  ctx.translate(x+d*.68+p*width*.22,y-d*(1+2*p))
+  ctx.rotate(.24*Math.sin(age*2))
+  ctx.scale(d*(.23+.71*p),d*(.23+.71*p))
+  ctx.globalAlpha=interval(age,0,4,.55)
+  fineLine(0,0,-.18,1.35,'#99ddab',.045)
+  ellipse(.1,.78,.3,.09,'#74ce94',-.64)
+  ellipse(-.32,.6,.28,.09,'#489478',.5)
+  ctx.drawImage(rose,-1.8,-1.8,3.6,3.6)
+  for(let i=15;i>=0;i--){
+    const r=.03+i*.018
+    const a=i*2.4+t*.23
+    ellipse(Math.cos(a)*r,Math.sin(a)*r,r*1.1,r*.68,'hsl('+(343+i)+',90%,'+(36+i*2)+'%)',a+1.57)
+    ctx.strokeStyle='#ffcacf'
+    ctx.lineWidth=.012
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+function globeScale(){
+  return 1-.38*interval(closing,15,27,2.45)
+}
+function deliverGlobe(t,r){
+  const power=interval(closing,15,27,1.7)
+  if(!power||!companion.naturalWidth)return
+  const x=width*.5,bottom=height*.38+r*1.073
+  const d=Math.min(width*.46,height*.224)
+  const y=bottom+d*(.43+.35*(1-power))
+  ctx.save()
+  ctx.globalAlpha=power
+  platform(x,y+d*.42,d,t,false)
+  drawDevice(0,0,true)
+  liftingArms(256+(bottom-y)*512/d,Math.min(175,256*r/d))
+  ctx.globalAlpha=power
+  ctx.drawImage(brush.canvas,x-d/2,y-d/2,d,d)
+  ctx.restore()
+  const laser=interval(closing,17.6,26.1,.86)
+  if(!laser)return
+  ctx.save()
+  ctx.globalAlpha=laser
+  const snow=ctx.createLinearGradient(0,height*.765,0,height)
+  snow.addColorStop(0,'#6687ac00')
+  snow.addColorStop(1,'#a3c4ecb0')
+  ctx.fillStyle=snow
+  ctx.fillRect(0,height*.765,width,height*.235)
+  ctx.font='bold '+Math.min(width*.046,height*.047,26)+'px STKaiti,KaiTi,serif'
+  ctx.shadowBlur=9
+  ctx.shadowColor='#4ddfff'
+  for(const [i,text] of ['平时写了很多程序，','这一次，只想写一个让你开心的冬天。'].entries()){
+    const p=fade((closing-17.8-i*2.2)/(i?3.4:2))
+    const w=ctx.measureText(text).width
+    const u=x+w*(p-.5),v=height*(.853+.071*i)
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(x-w*.5,v-height*.06,p*w,height*.08)
+    ctx.clip()
+    ctx.fillStyle='#f4fdff'
+    ctx.fillText(text,x-w*.5,v)
+    ctx.restore()
+    if(p>0&&p<1){
+      fineLine(x,y-d*.285,u,v,'#76e9ffba',1.4)
+      ctx.drawImage(frost,u-24,v-24,48,48)
+    }
+  }
+  ctx.restore()
+}
+function lastStar(){
+  const age=closing-43
+  if(age<0)return
+  const gather=smooth(age/2.46),travel=smooth((age-2.5)/3.5)
+  ctx.save()
+  ctx.fillStyle='rgba(2,5,19,'+gather+')'
+  ctx.fillRect(0,0,width,height)
+  ctx.translate(width*(.5+.32*travel),height*(.38-.31*travel))
+  ctx.globalCompositeOperation='lighter'
+  for(let i=0;i<530;i++){
+    const a=i*2.4+age*.62
+    const r=Math.min(width,height)*seed(i)*(.99-gather*.99)
+    const d=(4+seed(i+7)*10)*(1-travel)
+    ctx.globalAlpha=interval(age,0,3.1,.62)*(.4+.6*seed(i+2))
+    ctx.drawImage(i%4?amber:frost,Math.cos(a)*r-d,Math.sin(a)*r-d,d*2,d*2)
+  }
+  const d=Math.min(width,height)*.103*(1-travel)
+  ctx.globalAlpha=gather
+  ctx.drawImage(amber,-2*d,-2*d,d*4,d*4)
+  ctx.drawImage(frost,-2*d,-d*.11,d*4,d*.22)
+  ctx.drawImage(frost,-d*.11,-2*d,d*.22,d*4)
+  ctx.restore()
+}
+// 内置音轨已从副歌剪入。只在连续播放到祝福时回到副歌，跳转预览不改音轨。
+let previousClosing=-100
+function finalChorus(age){
+  if(age>=38&&previousClosing<38&&previousClosing>37&&!song.paused&&song.readyState>=2)song.currentTime=0
+  if(age>=36.8&&age<39){
+    song.volume=.36*(1-.92*interval(age,36.8,39,1))
+  }else if(previousClosing>=36.8&&previousClosing<39)song.volume=.36
+  previousClosing=age
 }
 function timeline(t){
   const lastPhoto=photoTimes[photos.length]
-  const letterAt=lastPhoto+26
-  const letterEnd=letterAt+lineDuration+3
-  stageEnd=letterEnd+39
+  const flightAt=lastPhoto+26
+  const letterAt=flightAt+flightDuration
+  const missionAt=letterAt+lineDuration+3
+  const letterEnd=missionAt+missionDuration
+  stageEnd=letterEnd+50
   const time=clockTime=(((drag?.photo?drag.at:t)-started)%stageEnd+stageEnd)%stageEnd
   if(time<1)wishTime=Infinity
   firstStar.hidden=time<2.5||time>=7.6||Number.isFinite(wishTime)
   const after=time-lastPhoto
-  const message=interval(time,letterAt,letterEnd,2)
+  flightAge=time-flightAt
+  missionAge=time-missionAt
+  const message=interval(time,letterAt,missionAt,2)
+  interlude=flightAge>=0&&flightAge<flightDuration||missionAge>=0&&missionAge<missionDuration
   opening=1-smooth((time-revealAt)/(openingEnd-revealAt))
   canvas.style.opacity=.12+.88*smooth((stageEnd-time)/2.6)
   open=time>36 && time<letterAt+1
   galaxy=interval(time,36,54,4)
   eternity=interval(after,0,13,3)
   heart=interval(after,11,27,3)
-  finale=interval(time,letterEnd-1,stageEnd,2)
+  finale=interval(time,missionAt-1,stageEnd-4,2)
   closing=time-letterEnd
+  if(story.music==='last-christmas')finalChorus(closing)
   globe=smooth((closing-12)/5)
-  farewell.style.opacity=interval(closing,17,38.8,2.6)
-  farewell.style.transform='translateY('+(1-smooth((closing-17)/3))*22+'px)'
+  farewell.style.opacity=interval(closing,38,44.6,1.6)
+  farewell.style.transform='translateY('+(1-smooth((closing-38)/2))*22+'px)'
   if(!$('card')){
-    const quiet=message>.05||globe>.05||opening>.1||(time>=photoStart&&time<lastPhoto)
+    const quiet=interlude||closing>43||message>.05||globe>.05||opening>.1||(time>=photoStart&&time<lastPhoto)
     $('controls').style.opacity=quiet?'0':'1'
     $('controls').style.visibility=quiet?'hidden':'visible'
   }
-  flight=time<35?(time-15)/15:(time-letterEnd-1)/13
+  flight=time<13?(time-7.35)/5.5:time<35?(time-15)/15:(time-letterEnd-1)/13
   intro.style.opacity=interval(time,1.75,7.55,1.14)
   intro.style.transform='translate(-50%,-50%) scale('+(1+Math.min(time,12)*.006)+')'
   if(time>1.75&&time<7.55)writeLight(intro.querySelector('em'),1.2*fade((time-1.8)/2),time,smooth(time-6.4))
   if(time>=revealAt&&time<36)writeLight($('wish'),1.2*fade((time-revealAt)/2),time)
-  if(closing>=17)writeLight(farewell.querySelector('p'),1.2*fade((closing-17)/3.2),closing,smooth((closing-36.8)/2))
-  deliver(time-letterAt,letterEnd-time)
-  header.style.opacity=(1-opening)*(1-message)*(1-smooth(spread*2))*(1-finale)*smooth((stageEnd-time)/3)
-  const hints=[photos.length?'点一张相片，拉近看看':'点月亮看流星 · 长按夜空许愿','双击圣诞树 · 划过夜空留星光','点礼物拆祝福 · 点小鹿收花','点小火车加速 · 点小屋放灯','点雪人打招呼 · 点亮树顶星星']
+  if(closing>=38)writeLight(farewell.querySelector('p'),1.2*fade((closing-38)/2.4),closing,smooth((closing-43)/1.6))
+  deliver(time-letterAt,missionAt-time)
+  header.style.opacity=(interlude||closing>43?0:1)*(1-opening)*(1-message)*(1-smooth(spread*2))*(1-finale)*smooth((stageEnd-time)/3)
+  const hints=[photos.length?'点一张相片，拉近看看':'点月亮看流星 · 长按夜空许愿','双击圣诞树 · 划过夜空留星光','连点三次月亮，听一句悄悄话','点小火车加速 · 点小屋放灯','连点雪人收花 · 长按树顶许愿']
   const hint=hints[Math.floor((time-14)/4.25)]||''
   if($('hint').textContent!==hint)$('hint').textContent=hint
   let line='',opacity=0,verseAge=0,remaining=0
@@ -1056,8 +1388,11 @@ function timeline(t){
     [44,49,'有些人，光是想起来，就觉得暖和。'],
     ...(photos.length?[[49,56.9,'平时写给机器的指令，今晚藏了一句给你的话。']]:[]),
     [lastPhoto,lastPhoto+11,'好看的风景，总会让人想起某个人。比如此刻。'],
-    [lastPhoto+13,letterAt-1,'不是每一场雪都能赶上，所以，偷偷为你留了一场。'],
-    [letterEnd+1,letterEnd+12,'把今晚的雪，收进一颗水晶球。']
+    [lastPhoto+13,flightAt-1,'不是每一场雪都能赶上，所以，偷偷为你留了一场。'],
+    [letterEnd+1,letterEnd+12,'把今晚的雪，收进一颗水晶球。'],
+    [letterEnd+26.5,letterEnd+30,'世界上有很多棵圣诞树。'],
+    [letterEnd+30,letterEnd+33.7,'但这一棵，是偷偷为你种的。'],
+    [letterEnd+33.7,letterEnd+38.2,'希望今年的冬天，你能多一些不期而遇的快乐。']
   ]
   for(const [start,end,text] of lines){
     if(time>start&&time<end){
@@ -1454,6 +1789,7 @@ $('replay').onclick=()=>{
 }
 function toggle(){
   if(story)$('replay').hidden=false
+  if(story?.music==='last-christmas')song.volume=.36
   playing=false
   $('wish').style.setProperty('--reveal',1.2)
   treasure.hidden=true
@@ -2337,22 +2673,30 @@ function loveFireworks(s,t){
 const rose=glow('#ff457e')
 
 function touchScene(x,y){
-  if(townGesture(x,y))return
+  if(townStart!==null){fire(x,y,secondsNow());return}
   const near=target=>target&&Math.hypot(x-target.x,y-target.y)<target.d
-  if(playing&&clockTime<13)return
-  if(pickFrame(x,y))return
+  if(playing&&(clockTime<13||interlude||closing>=43))return
   if(near(moonTarget)){
-    meteorAt=performance.now()/1000
-    sparkle(x,y)
-    return
-  }
-  if(near(villageTarget)){
-    lanternAt=performance.now()/1000
+    const now=secondsNow()
+    moonTaps=now-meteorAt<.95?moonTaps+1:1
+    meteorAt=now
+    if(moonTaps===3){
+      moonTaps=0
+      whisper('悄悄告诉你，今晚的月亮也在等你。',4)
+      lanternAt=now
+    }
     sparkle(x,y)
     return
   }
   if(near(snowmanTarget)){
-    waveAt=performance.now()/1000
+    const now=secondsNow()
+    snowTaps=now-waveAt<1?snowTaps+1:1
+    waveAt=now
+    if(snowTaps===2){
+      snowTaps=0
+      roseAt=now
+      whisper('一朵不会被冬天冻坏的花，送给你。',3.6)
+    }
     sparkle(snowmanTarget.x,snowmanTarget.y)
     return
   }
@@ -2360,6 +2704,12 @@ function touchScene(x,y){
     startShow()
     sparkle(starTarget.x,starTarget.y)
     fire(x,y,starAt)
+    return
+  }
+  if(pickFrame(x,y)||townGesture(x,y))return
+  if(near(villageTarget)){
+    lanternAt=secondsNow()
+    sparkle(x,y)
     return
   }
   const box=hitBoxes.slice().reverse().find(item=>Math.abs(x-item.x)<item.d && Math.abs(y-item.y)<item.d)
@@ -2539,7 +2889,7 @@ const motionButton=$('motionButton')
 motionButton.hidden=!('DeviceMotionEvent' in window&&window.isSecureContext)
 function detectShake(event){
   const a=event.acceleration||event.accelerationIncludingGravity
-  if(!a||winterTools.hidden||document.hidden||$('card')?.open)return
+  if(!a||(winterTools.hidden&&(globe<.92||closing>=43))||townStart!==null||document.hidden||$('card')?.open)return
   const t=secondsNow()
   if(Math.hypot(a.x,a.y,a.z)>19&&t-snowAt>5){
     if(t-shakePeak<.55)blizzard()
@@ -2568,6 +2918,11 @@ function heavySnow(t){
   const alpha=interval(t-snowAt,0,7,1.2)
   if(!alpha)return
   ctx.save()
+  if(globe>.92){
+    ctx.beginPath()
+    ctx.arc(width*.5,height*.38,Math.min(height*.27,width*.386)*globeScale(),0,circle)
+    ctx.clip()
+  }
   for(let i=0;i<260;i++){
     const d=seed(i+62),r=1+6*d*d
     const x=(seed(i)*width+t*(27+38*d)+Math.sin(t*2+i)*28+100)%(width+60)-30
@@ -2584,7 +2939,11 @@ function heartPoint(a){
 function heldStars(t){
   if(drag&&!drag.photo&&!drag.moved&&!drag.wished&&t-drag.at>.46&&!winterTools.hidden){
     drag.wished=true
-    heartAt=t
+    heartAt=meteorAt=t
+    if(starTarget&&Math.hypot(drag.x-starTarget.x,drag.y-starTarget.y)<starTarget.d){
+      starAt=lanternAt=t
+      whisper("许个愿吧，等这颗星替你带到远方。",4)
+    }
   }
   const age=t-heartAt
   if(age>=4.4)return
@@ -2605,8 +2964,7 @@ function heldStars(t){
 }
 function townGesture(x,y){
   const t=secondsNow()
-  if(townStart!==null){fire(x,y,t);return true}
-  if(playing&&globe>.92&&closing>18&&Math.hypot(x-width/2,y-height*.38)<Math.min(height*.27,width*.386)){
+  if(playing&&globe>.92&&closing>18&&closing<43&&Math.hypot(x-width/2,y-height*.38)<Math.min(height*.27,width*.386)*globeScale()){
     enterTown()
     return true
   }
@@ -2714,6 +3072,7 @@ function prologue(time){
   const rise=smooth(time/2.45)
   const travel=rise*.83+time*.036+smooth((time-6)/2)*.32
   lightField(time,spectra[2],opening,travel)
+  if(time<3.4)meteorShower(meteorAt+time,interval(time,0,3.4,.7))
   ctx.save()
   ctx.translate(width/2,height*.425)
   const pulse=interval(time,1.1,7.45,1.35)
@@ -3093,6 +3452,7 @@ function attractions(t,alpha){
 }
 function enterTown(){
   if(townStart!==null||globe<.92)return
+  if(story.music==='last-christmas')song.volume=.36
   townStart=secondsNow()
   drag=null
   treasure.hidden=true
@@ -3508,7 +3868,16 @@ function connectPhoto(index,box,x,y,d,p,response){
   if(index===3){
     for(const side of [-1,1]){
       const anchor=x+side*d*.29
-      const hook=x+side*box.width*.46
+      const hook=box.left+box.width*(.5+side*.46)
+      const ray=ctx.createLinearGradient(x,y,x,box.top)
+      ray.addColorStop(0,'#6eeaff85')
+      ray.addColorStop(1,'#54c8ff09')
+      ctx.fillStyle=ray
+      ctx.beginPath()
+      ctx.moveTo(x,y+d*.08)
+      ctx.lineTo(hook,box.top)
+      ctx.lineTo(box.left+box.width/2,box.top)
+      ctx.fill()
       fineLine(anchor,y+d*.06,hook,box.top,'#c1faff',1.35)
       ctx.drawImage(iceLight,hook-11,box.top-11,22,22)
     }
@@ -3620,27 +3989,34 @@ function hologram(t){
   const box=slide.getBoundingClientRect()
   const index=guestIndex()
   const center=(box.left+box.right)/2
+  const space=Math.max(height*.085,(height*.837-box.bottom)*1.07)
   let d=Math.min(width*.275,height*.173)
   let x=center,y
   if(index===0){
-    d=Math.min(width*.37,height*.165)
-    y=Math.min(height*.59,box.bottom+.438*d)
+    d=Math.min(width*.37,height*.165,space)
+    y=box.bottom+.438*d
   }else if(index===1){
-    d=Math.min(width*.29,height*.201)
+    d=Math.min(width*.29,height*.201,Math.max(height*.084,(width-box.right)*1.25))
     const jump=fade((p-.077)/.16)
     x=Math.min(width-d*.52,box.right+d*.29)+d*.44*(1-smooth(jump))
-    y=Math.max(height*.197,box.top+d*.04)-d*.31*4*jump*(1-jump)
+    y=Math.max(height*.18,box.top+d*.04)-d*.31*4*jump*(1-jump)
+    if(x-d*.35<box.right){
+      x=box.right-d*.42
+      y=box.bottom+d*.45
+    }
   }else if(index===2){
     d=Math.max(12,Math.min(d,(width-box.right)*1.04))
     const a=wristAngle(t)
     x=box.right+d*(.395+.29*Math.sin(a))
     y=box.bottom-d*(.425-.08*Math.sin(a))
   }else if(index===3){
-    d=Math.min(d,(box.top-height*.078)*1.25)
-    y=box.top-d*.56
+    const edge=mobileLayout.matches?album.getBoundingClientRect().bottom:0
+    d=Math.max(height*.073,Math.min(d,(box.top-edge)*.92))
+    x+=Math.min(box.width*.39,width*.31)*smooth((edge+d-box.top)/d)
+    y=Math.max(d*.51,box.top-d*.52)
   }else{
-    d=Math.min(d,height*.149)
-    y=height*.552
+    d=Math.min(d,height*.149,space)
+    y=box.bottom+d*(index===5?.14:.36)
   }
   const triggered=currentGuest===index&&t-pingAt<1.18
   const scanning=triggered?smooth((t-pingAt)/1.18):index===4?1-smooth((p-.115)/.31):0
@@ -3797,10 +4173,11 @@ function draw(ms){
   frameHits.length=0
   if(playing)timeline(t)
   if(photoIndex<0)contact.hidden=true
-  treasure.hidden=!playing||closing<19||closing>38.7
+  treasure.hidden=!playing||closing<27||closing>43
   winterTools.hidden=playing&&!(clockTime>13&&clockTime<35.5)
   document.body.classList.toggle('treeView',!winterTools.hidden)
   document.body.classList.toggle('projecting',photoIndex>=0)
+  document.body.classList.toggle('readPhoto',readingPhoto)
   $('extraNote').hidden=t>noteUntil
   if(nextTheme && t>=nextTheme&&globe<.01)cycleColors(t)
   if(globe>.01&&theme!==0)cycleColors(t,0)
@@ -3814,21 +4191,38 @@ function draw(ms){
   ctx.fillRect(0,0,width,height)
   if(photoIndex>=0){
     photoScene()
-    hologram(t)
+    if(readingPhoto)robot.hidden=scan.hidden=contact.hidden=true
+    else{
+      photoPassage()
+      hologram(t)
+    }
+    requestAnimationFrame(draw)
+    return
+  }
+  if(playing&&interlude){
+    robot.hidden=scan.hidden=true
+    sleigh.style.opacity=0
+    moonTarget=snowmanTarget=starTarget=null
+    hitBoxes.length=0
+    if(missionAge>=0)mission(missionAge,t)
+    else droneShow(flightAge,t)
     requestAnimationFrame(draw)
     return
   }
   ctx.globalAlpha=(1-opening)*(1-spread*.97)*(1-.87*confession)*(1-globe)
   landscape(t)
   ctx.globalAlpha=1
-  aurora(t,Math.min(1,.22+opening*.33+galaxy+.4*confession+globe))
+  aurora(t,Math.min(1,.22+opening*.33+interval(t-starAt,0,5,.86)+galaxy+.4*confession+globe))
   starField(t)
   if(!playing||clockTime>4)sky(t)
   const scenery=(1-opening)*(1-spread)*(1-confession)*(1-globe)
-  moonlight(t,scenery)
+  if(opening<.01)moonlight(t,scenery)
   meteorShower(t,scenery)
   snowfallLayer(t,false)
-  if(playing&&opening>.001)prologue(clockTime)
+  if(playing&&opening>.001){
+    prologue(clockTime)
+    if(clockTime>7)moonlight(t,smooth((clockTime-7)/1.3))
+  }
   seasonalSky(t,scenery)
   trainAngle+=dt*(.62+1.46*interval(t-trainAt,0,4,.45))
   attractions(t,scenery)
@@ -3836,7 +4230,7 @@ function draw(ms){
   ctx.save()
   const drift=playing?Math.sin(clockTime*.18)*.018:0
   const portrait=width<=height||width<=680
-  const radius=Math.min(height*.27,width*.386)
+  const radius=Math.min(height*.27,width*.386)*(playing?globeScale():1)
   const s=size*zoom*(1+drift)*(1-confession*(portrait?.37:.18))*(1-globe)+radius*1.25*globe
   const dx=portrait?0:width*.46*confession
   const dy=portrait?height*.31*confession:height*.085*confession
@@ -3864,6 +4258,8 @@ function draw(ms){
   presents(s,scene,t)
   train(t,true,scene)
   snowFriend(t,scene)
+  roseGift(t)
+  starWave(t)
   fawn(t,scene)
   if(playing)memoryHeart(clockTime-photoTimes[photos.length])
   if(!scan.hidden)scan.hidden=true
@@ -3873,11 +4269,13 @@ function draw(ms){
   loveFireworks(s,t)
   guideStar(t,s,centerY-s/2,radius)
   if(globe>.001){crystal(radius,t);globeRibbons(radius,closing)}
+  if(playing&&globe>.92)deliverGlobe(t,radius)
   if(opening<.4)snowfallLayer(t,true)
   drawTrail(t)
   heldStars(t)
   heavySnow(t)
   spotlightFrame(t)
+  if(playing&&closing>=43)lastStar()
   requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)
