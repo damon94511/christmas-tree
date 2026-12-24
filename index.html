@@ -106,6 +106,27 @@ h1{font-weight:700;letter-spacing:-.045em;background:linear-gradient(115deg,#fff
 @keyframes shine{to{background-position:100%}}
 #verse,#letter article,#caption{text-wrap:balance;line-break:strict}
 #verse{letter-spacing:.12em;line-height:1.8}
+#verse.crystalLine{
+  top:max(5.8%,env(safe-area-inset-top));left:0;padding:8px 0;z-index:1;
+  font-size:clamp(15px,5vw,24px);color:#fff7dc;letter-spacing:.08em;
+  background:radial-gradient(ellipse,#03081ced 10%,#03081ca6 49%,transparent 74%);
+  text-shadow:0 2px 5px #000,0 0 10px #08132d,0 0 18px #08132d
+}
+#verse.crystalLine span{
+  display:inline-block;opacity:var(--light);transform:translateY(calc(8px * (1 - var(--light))));
+  --light:clamp(0,(var(--reveal) - var(--at))*5,1)
+}
+#verse.crystalLine::after{
+  content:"";display:block;margin:6px auto 0;width:38%;height:1px;
+  background:linear-gradient(90deg,transparent,#ffda89,#fffce6,#ffda89,transparent);
+  transform:scaleX(min(1,var(--reveal)));box-shadow:0 0 9px #ffcc7655
+}
+@media(min-aspect-ratio:6/5) and (min-width:700px){
+  #verse.crystalLine{width:46%;top:10%;font-size:clamp(16px,2.42vw,29px)}
+}
+@media(max-height:520px){
+  #verse.crystalLine{width:46%;top:6%;font-size:clamp(14px,2.4vw,18px)}
+}
 #caption{top:66%;width:min(92%,740px);color:#fff1cf;font:clamp(16px,4.55vw,24px)/1.65 KaiTi,STKaiti,serif;letter-spacing:.07em;overflow-wrap:anywhere;white-space:pre-wrap;text-shadow:0 2px 6px #010312,0 0 16px #020514}
 #caption::before{content:"";position:absolute;inset:-24px -4%;background:radial-gradient(ellipse,#040817ee,transparent 72%);z-index:-1}
 #caption i{display:block;margin:0 auto .4em;font:16px/1 Georgia;color:#ffde99;text-shadow:0 0 10px #ffb654}
@@ -738,10 +759,25 @@ function timeline(t){
   for(const [start,end,text] of lines){
     if(time>start&&time<end){line=text;opacity=interval(time,start,end,2)}
   }
-  if(verse.textContent!==line)verse.textContent=line
+  const crystalLine=closing>1&&closing<12
+  if(verse.textContent!==line){
+    verse.classList.toggle('crystalLine',crystalLine)
+    if(crystalLine){
+      verse.replaceChildren(...Array.from(line,(char,i)=>{
+        const span=document.createElement('span')
+        span.textContent=char
+        span.style.setProperty('--at',i/line.length)
+        return span
+      }))
+    }else verse.textContent=line
+  }
+  if(crystalLine){
+    verse.style.setProperty('--reveal',1.2*fade((closing-1)/2.8))
+    opacity=interval(closing,1,12,.9)
+  }
   verse.style.opacity=opacity
-  verse.style.transform='translateY('+(1-opacity)*14+'px)'
-  verse.style.filter='blur('+(1-opacity)*3+'px)'
+  verse.style.transform=crystalLine?'none':'translateY('+(1-opacity)*14+'px)'
+  verse.style.filter=crystalLine?'none':'blur('+(1-opacity)*3+'px)'
   showPhoto(time)
 }
 function overture(time){
